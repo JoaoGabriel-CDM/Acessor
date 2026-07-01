@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvestHub · Calculadoras Avançadas para Assessor de Investimentos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0d1117;
+    --bg-elev:#111722;
+    --glass:rgba(22,27,34,0.62);
+    --glass-border:rgba(255,255,255,0.08);
+    --green:#00e676;
+    --green-dim:rgba(0,230,118,0.14);
+    --blue:#3d8bfd;
+    --blue-dim:rgba(61,139,253,0.14);
+    --text:#e6edf3;
+    --muted:#8b949e;
+    --danger:#ff6b6b;
+    --radius:16px;
+    --mono:'SFMono-Regular',Consolas,'Roboto Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,230,118,0.08), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(61,139,253,0.08), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    display:flex;
+    min-height:100vh;
+  }
+  /* SIDEBAR */
+  .sidebar{
+    width:260px;
+    flex-shrink:0;
+    background:var(--glass);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border-right:1px solid var(--glass-border);
+    padding:24px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:28px;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{display:flex;align-items:center;gap:12px;padding:0 6px;}
+  .brand-mark{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg,var(--green),var(--blue));
+    display:flex;align-items:center;justify-content:center;
+    font-size:18px;color:#04140b;font-weight:800;
+    box-shadow:0 0 24px rgba(0,230,118,0.35);
+  }
+  .brand strong{display:block;font-size:15px;letter-spacing:0.3px;}
+  .brand small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;}
+  nav{display:flex;flex-direction:column;gap:6px;}
+  .nav-btn{
+    display:flex;align-items:center;gap:10px;
+    background:transparent;border:1px solid transparent;
+    color:var(--muted);
+    padding:12px 14px;border-radius:12px;
+    font-size:14px;font-weight:600;cursor:pointer;
+    text-align:left;transition:all .15s ease;
+  }
+  .nav-btn:hover{background:rgba(255,255,255,0.04);color:var(--text);}
+  .nav-btn.active{
+    background:var(--green-dim);
+    color:var(--green);
+    border-color:rgba(0,230,118,0.35);
+  }
+  .sidebar-footer{
+    margin-top:auto;color:var(--muted);font-size:11px;
+    border-top:1px solid var(--glass-border);padding-top:14px;line-height:1.5;
+  }
+  .sidebar-footer b{color:var(--blue);}
+
+  /* CONTENT */
+  .content{flex:1;padding:32px 40px 80px;max-width:1200px;}
+  .tab{display:none;animation:fadeIn .25s ease;}
+  .tab.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .page-header{margin-bottom:28px;}
+  .page-header h1{font-size:22px;margin:0 0 4px;letter-spacing:.2px;}
+  .page-header p{color:var(--muted);margin:0;font-size:13.5px;}
+
+  .cards-grid{display:grid;grid-template-columns:1fr;gap:22px;}
+  @media(min-width:1080px){ .cards-grid.cols-2{grid-template-columns:1fr 1fr;} }
+
+  .calc-card{
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    border-radius:var(--radius);
+    padding:22px 22px 20px;
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 8px 30px rgba(0,0,0,0.25);
+  }
+  .calc-card h2{
+    font-size:15.5px;margin:0 0 3px;display:flex;align-items:center;gap:8px;
+  }
+  .calc-card h2 .tag{
+    font-size:10px;font-weight:700;color:var(--bg);
+    background:var(--green);padding:2px 7px;border-radius:20px;letter-spacing:.4px;
+  }
+  .calc-card .sub{color:var(--muted);font-size:12.5px;margin:0 0 16px;}
+  .field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:14px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field label{font-size:12px;color:var(--muted);font-weight:600;}
+  .field input, .field select{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--glass-border);
+    color:var(--text);
+    padding:10px 12px;border-radius:10px;
+    font-size:14px;font-family:var(--mono);
+    outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  .field input::placeholder{color:#54606c;}
+  .field input:focus, .field select:focus{
+    border-color:var(--green);
+    box-shadow:0 0 0 3px var(--green-dim);
+  }
+  .field input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,107,107,0.14);}
+  .field select{font-family:inherit;}
+  .row-actions{display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;}
+  .btn{
+    background:linear-gradient(135deg,var(--green),#00c766);
+    color:#04140b;border:none;font-weight:700;font-size:13.5px;
+    padding:11px 20px;border-radius:10px;cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+    box-shadow:0 4px 18px rgba(0,230,118,0.25);
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,230,118,0.35);}
+  .btn:active{transform:translateY(0);}
+  .btn.secondary{
+    background:transparent;color:var(--blue);border:1px solid rgba(61,139,253,0.4);
+    box-shadow:none;
+  }
+  .btn.secondary:hover{background:var(--blue-dim);}
+  .hint{color:var(--muted);font-size:11.5px;}
+
+  .result-card{
+    margin-top:16px;border-radius:12px;
+    background:linear-gradient(135deg, rgba(0,230,118,0.08), rgba(61,139,253,0.05));
+    border:1px solid rgba(0,230,118,0.25);
+    padding:16px 18px;display:none;
+  }
+  .result-card.show{display:block;animation:fadeIn .2s ease;}
+  .result-card.error{
+    background:rgba(255,107,107,0.08);border-color:rgba(255,107,107,0.35);
+  }
+  .result-card.error .result-main{color:var(--danger);}
+  .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;}
+  .result-item .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+  .result-item .v{font-size:19px;font-weight:800;font-family:var(--mono);color:var(--text);}
+  .result-item .v.big{font-size:23px;color:var(--green);}
+  .result-item .v.blue{color:var(--blue);}
+  .result-note{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.5;border-top:1px solid var(--glass-border);padding-top:10px;}
+  .divider{height:1px;background:var(--glass-border);margin:18px 0;}
+  .mini-title{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px;}
+  code.const{background:rgba(255,255,255,0.05);padding:1px 6px;border-radius:6px;color:var(--green);font-family:var(--mono);}
+
+  .sim-chart-wrap{margin-top:16px;background:rgba(255,255,255,0.02);border:1px solid var(--glass-border);border-radius:12px;padding:14px 16px 8px;height:280px;}
+  .sim-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted);}
+  .sim-legend span{display:flex;align-items:center;gap:6px;}
+  .sim-legend .swatch{width:14px;height:3px;border-radius:2px;display:inline-block;}
+
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-thumb{background:#242c37;border-radius:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  /* ===== MERCADO EM TEMPO REAL ===== */
+  .market-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
+  .market-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;}
+  .dot.live{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.6s infinite;}
+  .dot.stale{background:var(--danger);}
+  @keyframes pulse{0%{opacity:1;}50%{opacity:.35;}100%{opacity:1;}}
+  .btn-refresh{
+    background:transparent;border:1px solid rgba(61,139,253,0.4);color:var(--blue);
+    padding:9px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;
+    display:flex;align-items:center;gap:8px;transition:all .15s ease;
+  }
+  .btn-refresh:hover{background:var(--blue-dim);}
+  .btn-refresh.spinning .refresh-icon{animation:spin .8s linear infinite;}
+  @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+  .market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;}
+  .asset-card{
+    background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
+    padding:16px 16px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 8px 24px rgba(0,0,0,0.22);
+    display:flex;flex-direction:column;gap:6px;min-height:150px;
+  }
+  .asset-card .asset-top{display:flex;align-items:flex-start;justify-content:space-between;}
+  .asset-card .asset-name{font-size:13px;font-weight:700;color:var(--text);}
+  .asset-card .asset-full{font-size:10.5px;color:var(--muted);}
+  .asset-card .asset-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,0.05);color:var(--muted);}
+  .asset-card .asset-price{font-family:var(--mono);font-size:20px;font-weight:800;margin-top:2px;}
+  .asset-card .asset-change{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:4px;}
+  .asset-change.up{color:var(--green);}
+  .asset-change.down{color:var(--danger);}
+  .asset-change.flat{color:var(--muted);}
+  .asset-card canvas{width:100% !important;height:46px !important;margin-top:auto;}
+  .asset-card.skeleton{align-items:center;justify-content:center;color:var(--muted);font-size:12px;}
+  .asset-card.err{border-color:rgba(255,107,107,0.3);}
+
+  .api-note{
+    margin-top:20px;background:rgba(61,139,253,0.06);border:1px solid rgba(61,139,253,0.25);
+    border-radius:12px;padding:14px 16px;font-size:12px;color:var(--muted);line-height:1.6;
+  }
+  .api-note b{color:var(--blue);}
+  .api-note code.const{margin:0 2px;}
+
+  /* ===== NOTÍCIAS ===== */
+  .news-feed{display:flex;flex-direction:column;gap:14px;max-width:820px;}
+  .news-item{
+    background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
+    padding:16px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 6px 20px rgba(0,0,0,0.2);
+    display:flex;flex-direction:column;gap:6px;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .news-item:hover{border-color:rgba(0,230,118,0.3);transform:translateY(-1px);}
+  .news-item .news-meta{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);}
+  .news-item .news-src{color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:.4px;font-size:10.5px;}
+  .news-item h3{margin:0;font-size:15px;line-height:1.4;color:var(--text);}
+  .news-item p{margin:0;font-size:13px;color:var(--muted);line-height:1.55;}
+  .news-item a.news-link{
+    align-self:flex-start;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--blue);
+    text-decoration:none;display:flex;align-items:center;gap:5px;
+  }
+  .news-item a.news-link:hover{text-decoration:underline;}
+  .news-skeleton{
+    background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
+    padding:18px;color:var(--muted);font-size:13px;text-align:center;
+  }
+
+  @media(max-width:800px){
+    .app{flex-direction:column;}
+    .sidebar{width:100%;height:auto;position:relative;flex-direction:row;align-items:center;padding:14px 16px;overflow-x:auto;}
+    .sidebar-footer{display:none;}
+    nav{flex-direction:row;}
+    .content{padding:22px 16px 60px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">IH</div>
+      <div>
+        <strong>InvestHub</strong>
+        <small>Calculadoras PRO</small>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-tab="rendafixa">🏦&nbsp; Renda Fixa</button>
+      <button class="nav-btn" data-tab="rendavariavel">📈&nbsp; Renda Variável</button>
+      <button class="nav-btn" data-tab="previdencia">🛡️&nbsp; Previdência</button>
+      <button class="nav-btn" data-tab="simulador">🚀&nbsp; Simulador Dinâmico</button>
+      <button class="nav-btn" data-tab="mercado">📊&nbsp; Mercado em Tempo Real</button>
+      <button class="nav-btn" data-tab="noticias">📰&nbsp; Notícias &amp; Fatos</button>
+    </nav>
+    <div class="sidebar-footer">
+      Fórmulas financeiras reais, sem aproximações.<br>
+      Base: <b>252</b> dias úteis/ano (mercado BR).
+    </div>
+  </aside>
+
+  <main class="content">
+
+    <!-- =================== RENDA FIXA =================== -->
+    <section id="tab-rendafixa" class="tab active">
+      <div class="page-header">
+        <h1>Renda Fixa — Títulos Públicos &amp; Crédito Privado</h1>
+        <p>Marcação a mercado, fluxo de cupons, equivalência de taxas e gross-up de IR.</p>
+      </div>
+
+      <div class="cards-grid cols-2">
+
+        <!-- 1. Título sem cupom -->
+        <div class="calc-card">
+          <h2>Título Zero Cupom <span class="tag">LTN / NTN-B Principal</span></h2>
+          <p class="sub">Cálculo de PU pela taxa, ou da taxa (yield) a partir do PU de mercado.</p>
+
+          <p class="mini-title">Calcular PU pela taxa</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Valor Nominal / VNA (R$)</label>
+              <input type="text" inputmode="decimal" id="zc_vn" placeholder="Ex: 1000,00">
+            </div>
+            <div class="field">
+              <label>Taxa negociada (% a.a. — base 252)</label>
+              <input type="text" inputmode="decimal" id="zc_taxa" placeholder="Ex: 10,45">
+            </div>
+            <div class="field">
+              <label>Prazo (dias úteis até o vencimento)</label>
+              <input type="text" inputmode="decimal" id="zc_du" placeholder="Ex: 504">
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcZeroCupomPU()">Calcular PU</button>
+            <span class="hint">PU = VN / (1 + i)^(du/252)</span>
+          </div>
+          <div class="result-card" id="res_zc_pu"></div>
+
+          <div class="divider"></div>
+
+          <p class="mini-title">Calcular Taxa (Yield to Maturity)</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Valor Nominal / VNA (R$)</label>
+              <input type="text" inputmode="decimal" id="zc2_vn" placeholder="Ex: 1000,00">
+            </div>
+            <div class="field">
+              <label>PU de mercado (R$)</label>
+              <input type="text" inputmode="decimal" id="zc2_pu" placeholder="Ex: 612,35">
+            </div>
+            <div class="field">
+              <label>Prazo (dias úteis até o vencimento)</label>
+              <input type="text" inputmode="decimal" id="zc2_du" placeholder="Ex: 504">
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcZeroCupomYTM()">Calcular Taxa</button>
+            <span class="hint">i = (VN/PU)^(252/du) − 1</span>
+          </div>
+          <div class="result-card" id="res_zc_ytm"></div>
+        </div>
+
+        <!-- 2. Com cupom semestral -->
+        <div class="calc-card">
+          <h2>Título com Cupom <span class="tag">NTN-F / NTN-B</span></h2>
+          <p class="sub">PU pelo valor presente do fluxo de cupons semestrais + principal.</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Valor Nominal / VNA (R$)</label>
+              <input type="text" inputmode="decimal" id="cc_vn" placeholder="Ex: 1000,00">
+            </div>
+            <div class="field">
+              <label>Taxa de cupom (% a.a.)</label>
+              <input type="text" inputmode="decimal" id="cc_cupom" placeholder="NTN-F: 10 | NTN-B: 6">
+            </div>
+            <div class="field">
+              <label>Taxa de desconto / mercado (% a.a. — base 252)</label>
+              <input type="text" inputmode="decimal" id="cc_taxa" placeholder="Ex: 11,20">
+            </div>
+            <div class="field">
+              <label>Dias úteis até o próximo cupom</label>
+              <input type="text" inputmode="decimal" id="cc_du1" placeholder="Ex: 63">
+            </div>
+            <div class="field">
+              <label>Nº de cupons restantes (incl. vencimento)</label>
+              <input type="text" inputmode="decimal" id="cc_n" placeholder="Ex: 8">
+            </div>
+            <div class="field">
+              <label>Dias úteis entre cupons</label>
+              <input type="text" inputmode="decimal" id="cc_dus" placeholder="Padrão: 126" value="126">
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcComCupom()">Calcular PU</button>
+            <span class="hint">PU = Σ CFᵢ / (1+i)^(duᵢ/252)</span>
+          </div>
+          <div class="result-card" id="res_cc"></div>
+        </div>
+
+        <!-- 3. Equivalência de taxas -->
+        <div class="calc-card">
+          <h2>Equivalência de Taxas</h2>
+          <p class="sub">Conversão entre bases de dias úteis (252) e dias corridos (360/365).</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Taxa (% a.a.)</label>
+              <input type="text" inputmode="decimal" id="eq_taxa" placeholder="Ex: 13,75">
+            </div>
+            <div class="field">
+              <label>Base de origem</label>
+              <select id="eq_origem">
+                <option value="252">252 dias úteis (Over)</option>
+                <option value="360">360 dias corridos</option>
+                <option value="365">365 dias corridos</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Base de destino</label>
+              <select id="eq_destino">
+                <option value="360">360 dias corridos</option>
+                <option value="365">365 dias corridos</option>
+                <option value="252">252 dias úteis (Over)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcEquivalencia()">Converter</button>
+            <span class="hint">Composta: i_dia=(1+i)^(1/base_o)−1 → destino: (1+i_dia)^base_d−1</span>
+          </div>
+          <div class="result-card" id="res_eq"></div>
+        </div>
+
+        <!-- 4. Gross-up IR -->
+        <div class="calc-card">
+          <h2>Gross-Up de IR <span class="tag">Isento vs Tributado</span></h2>
+          <p class="sub">Compara LCA/LCI (isentas) com CDB (tributado) pela tabela regressiva.</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Taxa isenta — LCA/LCI (% a.a.)</label>
+              <input type="text" inputmode="decimal" id="gu_isenta" placeholder="Ex: 9,80">
+            </div>
+            <div class="field">
+              <label>Taxa bruta CDB para comparar (% a.a.) — opcional</label>
+              <input type="text" inputmode="decimal" id="gu_cdb" placeholder="Ex: 12,30">
+            </div>
+            <div class="field">
+              <label>Prazo da aplicação (dias corridos)</label>
+              <input type="text" inputmode="decimal" id="gu_dias" placeholder="Ex: 540">
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcGrossUp()">Calcular Gross-Up</button>
+            <span class="hint">Tabela regressiva: 22,5% / 20% / 17,5% / 15%</span>
+          </div>
+          <div class="result-card" id="res_gu"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== RENDA VARIÁVEL =================== -->
+    <section id="tab-rendavariavel" class="tab">
+      <div class="page-header">
+        <h1>Renda Variável &amp; Finanças</h1>
+        <p>Dividend Yield, preço justo por Gordon Growth, margens e ponto de equilíbrio.</p>
+      </div>
+
+      <div class="cards-grid cols-2">
+
+        <div class="calc-card">
+          <h2>Dividend Yield &amp; Gordon Growth</h2>
+          <p class="sub">Preço justo com crescimento constante de dividendos (Modelo de Gordon).</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Dividendo por ação — últimos 12m (R$)</label>
+              <input type="text" inputmode="decimal" id="gg_div" placeholder="Ex: 2,50">
+            </div>
+            <div class="field">
+              <label>Preço atual da ação (R$)</label>
+              <input type="text" inputmode="decimal" id="gg_preco" placeholder="Ex: 28,90">
+            </div>
+            <div class="field">
+              <label>Crescimento esperado dos dividendos — g (% a.a.)</label>
+              <input type="text" inputmode="decimal" id="gg_g" placeholder="Ex: 4">
+            </div>
+            <div class="field">
+              <label>Taxa de desconto / custo de capital — r (% a.a.)</label>
+              <input type="text" inputmode="decimal" id="gg_r" placeholder="Ex: 12">
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcGordon()">Calcular</button>
+            <span class="hint">P₀ = D₁ / (r − g)</span>
+          </div>
+          <div class="result-card" id="res_gg"></div>
+        </div>
+
+        <div class="calc-card">
+          <h2>Margens &amp; Break-even</h2>
+          <p class="sub">Margem bruta, margem líquida e ponto de equilíbrio simplificado.</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Receita líquida (R$)</label>
+              <input type="text" inputmode="decimal" id="bk_receita" placeholder="Ex: 500000">
+            </div>
+            <div class="field">
+              <label>CMV / Custo dos produtos (R$)</label>
+              <input type="text" inputmode="decimal" id="bk_cmv" placeholder="Ex: 300000">
+            </div>
+            <div class="field">
+              <label>Lucro líquido (R$)</label>
+              <input type="text" inputmode="decimal" id="bk_lucro" placeholder="Ex: 60000">
+            </div>
+            <div class="field">
+              <label>Custos fixos totais (R$)</label>
+              <input type="text" inputmode="decimal" id="bk_fixos" placeholder="Ex: 120000">
+            </div>
+            <div class="field">
+              <label>Preço de venda unitário (R$)</label>
+              <input type="text" inputmode="decimal" id="bk_preco" placeholder="Ex: 150">
+            </div>
+            <div class="field">
+              <label>Custo variável unitário (R$)</label>
+              <input type="text" inputmode="decimal" id="bk_custovar" placeholder="Ex: 90">
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcMargens()">Calcular</button>
+            <span class="hint">BE (un) = Custos Fixos / (Preço − Custo Var.)</span>
+          </div>
+          <div class="result-card" id="res_bk"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== PREVIDÊNCIA =================== -->
+    <section id="tab-previdencia" class="tab">
+      <div class="page-header">
+        <h1>Previdência Privada</h1>
+        <p>PGBL vs VGBL e comparativo entre tabela progressiva e regressiva.</p>
+      </div>
+
+      <div class="cards-grid cols-2">
+
+        <div class="calc-card">
+          <h2>Simulador PGBL vs VGBL</h2>
+          <p class="sub">Benefício fiscal do PGBL limitado a 12% da renda bruta tributável.</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Renda bruta anual tributável (R$)</label>
+              <input type="text" inputmode="decimal" id="pg_renda" placeholder="Ex: 180000">
+            </div>
+            <div class="field">
+              <label>Valor a investir no ano (R$)</label>
+              <input type="text" inputmode="decimal" id="pg_valor" placeholder="Ex: 15000">
+            </div>
+            <div class="field">
+              <label>Alíquota marginal de IR do cliente</label>
+              <select id="pg_aliquota">
+                <option value="0.275">27,5%</option>
+                <option value="0.225">22,5%</option>
+                <option value="0.15">15%</option>
+                <option value="0.075">7,5%</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcPGBL()">Simular</button>
+            <span class="hint">Dedução = min(aporte, 12% renda) × alíquota marginal</span>
+          </div>
+          <div class="result-card" id="res_pg"></div>
+        </div>
+
+        <div class="calc-card">
+          <h2>Comparador de Tabelas</h2>
+          <p class="sub">Sugestão entre Progressiva e Regressiva conforme prazo de carregamento.</p>
+          <div class="field-grid">
+            <div class="field">
+              <label>Tempo de acumulação estimado (anos)</label>
+              <input type="text" inputmode="decimal" id="tb_anos" placeholder="Ex: 7">
+            </div>
+            <div class="field">
+              <label>Alíquota marginal esperada no resgate (Progressiva)</label>
+              <select id="tb_marginal">
+                <option value="0.275">27,5%</option>
+                <option value="0.225">22,5%</option>
+                <option value="0.15">15%</option>
+                <option value="0.075">7,5%</option>
+                <option value="0">Isento (até faixa isenta)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn" onclick="calcTabelas()">Comparar</button>
+            <span class="hint">Regressiva: 35%→10% conforme prazo</span>
+          </div>
+          <div class="result-card" id="res_tb"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================== SIMULADOR DE LONGO PRAZO =================== -->
+    <section id="tab-simulador" class="tab">
+      <div class="page-header">
+        <h1>Simulador Dinâmico de Longo Prazo</h1>
+        <p>Projeção mensal de patrimônio com aportes, valorização do ativo e reinvestimento parcial de dividendos.</p>
+      </div>
+
+      <div class="cards-grid">
+        <div class="calc-card">
+          <h2>Parâmetros da Simulação <span class="tag">Juros Compostos + Dividendos</span></h2>
+          <p class="sub">Defina os aportes, a expectativa de retorno e quanto dos dividendos deve ser reinvestido.</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label>Valor inicial investido (R$)</label>
+              <input type="text" inputmode="decimal" id="sim_inicial" placeholder="Ex: 10000">
+            </div>
+            <div class="field">
+              <label>Aporte mensal (R$)</label>
+              <input type="text" inputmode="decimal" id="sim_aporte" placeholder="Ex: 1000">
+            </div>
+            <div class="field">
+              <label>Prazo da simulação (anos)</label>
+              <input type="text" inputmode="decimal" id="sim_anos" placeholder="Ex: 15">
+            </div>
+            <div class="field">
+              <label>Valorização anual esperada do ativo (%)</label>
+              <input type="text" inputmode="decimal" id="sim_valorizacao" placeholder="Ex: 8">
+            </div>
+            <div class="field">
+              <label>Dividend Yield anual esperado (%)</label>
+              <input type="text" inputmode="decimal" id="sim_dy" placeholder="Ex: 6">
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:16px;">
+            <label>% dos Dividendos a Reinvestir (o restante vira Renda Passiva sacada)</label>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <input type="range" id="sim_reinvest_slider" min="0" max="100" step="0.5" value="50"
+                     oninput="syncReinvestFromSlider()" style="flex:1;accent-color:var(--green);">
+              <input type="text" inputmode="decimal" id="sim_reinvest_num" value="50"
+                     oninput="syncReinvestFromNumber()"
+                     style="width:76px;text-align:center;background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);color:var(--text);padding:9px 8px;border-radius:10px;font-family:var(--mono);font-size:14px;">
+              <span style="color:var(--muted);font-size:13px;">%</span>
+            </div>
+          </div>
+
+          <div class="row-actions">
+            <button class="btn" onclick="calcSimuladorLongoPrazo()">Simular</button>
+            <span class="hint">Dividendos do mês = Saldo × DY mensal → parte reinveste (compõe), parte é sacada (renda passiva)</span>
+          </div>
+
+          <div class="result-card" id="res_sim"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== MERCADO EM TEMPO REAL =================== -->
+    <section id="tab-mercado" class="tab">
+      <div class="page-header">
+        <h1>Mercado em Tempo Real</h1>
+        <p>Índices, câmbio e as ações mais movimentadas da B3, com variação diária.</p>
+      </div>
+
+      <div class="market-toolbar">
+        <div class="market-status">
+          <span class="dot" id="market_dot"></span>
+          <span id="market_status_text">Aguardando atualização…</span>
+        </div>
+        <button class="btn-refresh" id="btn_refresh_market" onclick="loadMarketData()">
+          <span class="refresh-icon">⟳</span> Atualizar Dados
+        </button>
+      </div>
+
+      <div class="market-grid" id="market_grid">
+        <!-- cards injetados via JS -->
+      </div>
+
+      <div class="api-note">
+        <b>Sobre os dados:</b> as cotações são obtidas em tempo real via <b>HG Brasil Finance API</b>
+        (<code class="const">api.hgbrasil.com/finance</code>). Para usar dados reais, gere uma chave gratuita em
+        <code class="const">hgbrasil.com/console</code> e informe-a na constante <code class="const">HG_API_KEY</code>
+        no início do <code class="const">&lt;script&gt;</code>. O plano gratuito não retorna série histórica
+        intradiária — por isso a linha de tendência de cada card é gerada a partir do preço atual e da variação
+        do dia, servindo como indicador visual e não como gráfico intraday real. Sem chave configurada ou em caso
+        de falha de rede/CORS, o hub exibe dados de demonstração para que o layout permaneça funcional.
+      </div>
+    </section>
+
+    <!-- =================== NOTÍCIAS & FATOS RELEVANTES =================== -->
+    <section id="tab-noticias" class="tab">
+      <div class="page-header">
+        <h1>Notícias &amp; Fatos Relevantes</h1>
+        <p>Feed em tempo real com as principais notícias do mercado financeiro brasileiro.</p>
+      </div>
+
+      <div class="market-toolbar">
+        <div class="market-status">
+          <span class="dot" id="news_dot"></span>
+          <span id="news_status_text">Aguardando atualização…</span>
+        </div>
+        <button class="btn-refresh" id="btn_refresh_news" onclick="loadNewsData()">
+          <span class="refresh-icon">⟳</span> Atualizar Notícias
+        </button>
+      </div>
+
+      <div class="news-feed" id="news_feed">
+        <div class="news-skeleton">Clique em "Atualizar Notícias" ou aguarde o carregamento automático…</div>
+      </div>
+
+      <div class="api-note">
+        <b>Sobre a fonte:</b> o feed consome o RSS público do <b>InfoMoney</b>
+        (<code class="const">infomoney.com.br/mercados/feed</code>), convertido para JSON pelo serviço gratuito
+        <code class="const">rss2json.com</code> — necessário porque o navegador bloqueia leitura direta de RSS
+        de outro domínio por política de CORS. O serviço gratuito tem limite de requisições por hora; em caso de
+        indisponibilidade, o hub exibe manchetes de demonstração.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   CONSTANTES DE MERCADO (Brasil)
+   ===================================================================== */
+const DU_ANO = 252;      // Dias úteis padrão para anualização (ANBIMA / mercado de renda fixa BR)
+const DC_360 = 360;      // Base comercial
+const DC_365 = 365;      // Base civil
+
+// Tabela regressiva de IR para Renda Fixa (CDB, Fundos, Debêntures não incentivadas)
+const TABELA_IR_RF = [
+  { ateDias: 180, aliquota: 0.225 },
+  { ateDias: 360, aliquota: 0.20  },
+  { ateDias: 720, aliquota: 0.175 },
+  { ateDias: Infinity, aliquota: 0.15 }
+];
+
+// Tabela regressiva de IR para Previdência Privada (PGBL/VGBL - regime regressivo)
+const TABELA_IR_PREV_REGRESSIVA = [
+  { ateAnos: 2,  aliquota: 0.35 },
+  { ateAnos: 4,  aliquota: 0.30 },
+  { ateAnos: 6,  aliquota: 0.25 },
+  { ateAnos: 8,  aliquota: 0.20 },
+  { ateAnos: 10, aliquota: 0.15 },
+  { ateAnos: Infinity, aliquota: 0.10 }
+];
+
+const LIMITE_DEDUCAO_PGBL = 0.12; // 12% da renda bruta anual tributável
+
+/* =====================================================================
+   HELPERS DE FORMATAÇÃO E PARSING
+   ===================================================================== */
+const currencyFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function fmtBRL(v){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return currencyFmt.format(v);
+}
+
+function fmtPct(v, decimals = 4){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(v * 100) + '%';
+}
+
+function fmtNum(v, decimals = 2){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(v);
+}
+
+// Aceita tanto vírgula quanto ponto como separador decimal
+function parseNumBR(id){
+  const el = document.getElementById(id);
+  if (!el) return NaN;
+  const raw = el.value;
+  el.classList.remove('invalid');
+  if (raw === undefined || raw === null || raw.toString().trim() === '') return NaN;
+  const cleaned = raw.toString().trim().replace(/\./g, m => {
+    // se houver mais de um ponto ou o padrão parecer milhar, remove; senão mantém como decimal
+    return m;
+  });
+  // Estratégia simples e segura: troca vírgula por ponto (decimal BR), mantém ponto como decimal se já vier assim
+  const normalized = raw.toString().trim().replace(',', '.');
+  const n = parseFloat(normalized);
+  return n;
+}
+
+function markInvalid(...ids){
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('invalid');
+  });
+}
+
+function showResult(containerId, html, isError = false){
+  const el = document.getElementById(containerId);
+  el.innerHTML = html;
+  el.classList.add('show');
+  el.classList.toggle('error', isError);
+}
+
+function showError(containerId, msg, invalidIds = []){
+  markInvalid(...invalidIds);
+  showResult(containerId, `<div class="result-main" style="font-weight:700;font-size:14px;">⚠️ ${msg}</div>
+    <div class="result-note">Verifique se todos os campos numéricos foram preenchidos corretamente.</div>`, true);
+}
+
+function resultItem(label, value, cls=''){
+  return `<div class="result-item"><div class="k">${label}</div><div class="v ${cls}">${value}</div></div>`;
+}
+
+/* =====================================================================
+   NAVEGAÇÃO ENTRE ABAS
+   ===================================================================== */
+let marketLoadedOnce = false;
+let newsLoadedOnce = false;
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+
+    // Carrega os dados sob demanda na primeira visita a cada aba
+    if (btn.dataset.tab === 'mercado' && !marketLoadedOnce) {
+      marketLoadedOnce = true;
+      loadMarketData();
+    }
+    if (btn.dataset.tab === 'noticias' && !newsLoadedOnce) {
+      newsLoadedOnce = true;
+      loadNewsData();
+    }
+  });
+});
+
+/* =====================================================================
+   1. RENDA FIXA — TÍTULO ZERO CUPOM (LTN / NTN-B PRINCIPAL)
+   PU = VN / (1 + i)^(du/252)
+   ===================================================================== */
+function calcZeroCupomPU(){
+  const vn = parseNumBR('zc_vn');
+  const taxaPct = parseNumBR('zc_taxa');
+  const du = parseNumBR('zc_du');
+
+  if (isNaN(vn) || isNaN(taxaPct) || isNaN(du) || vn <= 0 || du <= 0) {
+    return showError('res_zc_pu', 'Preencha Valor Nominal, Taxa e Prazo com valores válidos (maiores que zero).', ['zc_vn','zc_taxa','zc_du']);
+  }
+  const i = taxaPct / 100;
+  const pu = vn / Math.pow(1 + i, du / DU_ANO);
+  const desconto = vn - pu;
+  const rentPeriodo = (vn / pu) - 1;
+
+  showResult('res_zc_pu', `
+    <div class="result-grid">
+      ${resultItem('PU (Preço Unitário)', fmtBRL(pu), 'big')}
+      ${resultItem('Deságio até o vencimento', fmtBRL(desconto))}
+      ${resultItem('Rentabilidade no período', fmtPct(rentPeriodo), 'blue')}
+    </div>
+    <div class="result-note">PU = ${fmtBRL(vn)} ÷ (1 + ${fmtPct(i,2)})^(${du}/252)</div>
+  `);
+}
+
+function calcZeroCupomYTM(){
+  const vn = parseNumBR('zc2_vn');
+  const pu = parseNumBR('zc2_pu');
+  const du = parseNumBR('zc2_du');
+
+  if (isNaN(vn) || isNaN(pu) || isNaN(du) || vn <= 0 || pu <= 0 || du <= 0) {
+    return showError('res_zc_ytm', 'Preencha Valor Nominal, PU de mercado e Prazo com valores válidos.', ['zc2_vn','zc2_pu','zc2_du']);
+  }
+  const taxa = Math.pow(vn / pu, DU_ANO / du) - 1;
+
+  showResult('res_zc_ytm', `
+    <div class="result-grid">
+      ${resultItem('Taxa (Yield to Maturity)', fmtPct(taxa), 'big')}
+      ${resultItem('Base', '252 du / ano')}
+    </div>
+    <div class="result-note">i = (${fmtBRL(vn)} / ${fmtBRL(pu)})^(252/${du}) − 1</div>
+  `);
+}
+
+/* =====================================================================
+   2. RENDA FIXA — TÍTULO COM CUPOM SEMESTRAL (NTN-F / NTN-B)
+   PU = Σ CFi / (1+i)^(dui/252)
+   ===================================================================== */
+function calcComCupom(){
+  const vn = parseNumBR('cc_vn');
+  const cupomAnualPct = parseNumBR('cc_cupom');
+  const taxaPct = parseNumBR('cc_taxa');
+  const du1 = parseNumBR('cc_du1');
+  const n = parseNumBR('cc_n');
+  const duEntre = parseNumBR('cc_dus');
+
+  if ([vn, cupomAnualPct, taxaPct, du1, n, duEntre].some(v => isNaN(v)) || vn <= 0 || n <= 0 || du1 <= 0 || duEntre <= 0) {
+    return showError('res_cc', 'Preencha todos os campos com valores numéricos válidos.', ['cc_vn','cc_cupom','cc_taxa','cc_du1','cc_n','cc_dus']);
+  }
+
+  const i = taxaPct / 100;
+  const cupomSemestral = Math.pow(1 + cupomAnualPct / 100, 0.5) - 1; // taxa de cupom convertida para o semestre
+  const valorCupom = vn * cupomSemestral;
+
+  let pu = 0;
+  let vpCupons = 0;
+  const nInt = Math.round(n);
+  for (let k = 1; k <= nInt; k++) {
+    const duK = du1 + (k - 1) * duEntre;
+    const fluxo = (k === nInt) ? (valorCupom + vn) : valorCupom;
+    const vp = fluxo / Math.pow(1 + i, duK / DU_ANO);
+    pu += vp;
+    vpCupons += (k === nInt) ? (valorCupom / Math.pow(1 + i, duK / DU_ANO)) : vp;
+  }
+  const vpPrincipal = pu - vpCupons;
+
+  showResult('res_cc', `
+    <div class="result-grid">
+      ${resultItem('PU (Preço Unitário)', fmtBRL(pu), 'big')}
+      ${resultItem('Cupom semestral', fmtBRL(valorCupom))}
+      ${resultItem('Taxa de cupom (semestral)', fmtPct(cupomSemestral))}
+      ${resultItem('VP dos cupons', fmtBRL(vpCupons), 'blue')}
+      ${resultItem('VP do principal', fmtBRL(vpPrincipal), 'blue')}
+    </div>
+    <div class="result-note">Fluxo de ${nInt} pagamento(s), o 1º em ${du1} du e demais a cada ${duEntre} du, descontados à taxa de ${fmtPct(i,2)} a.a. (base 252).</div>
+  `);
+}
+
+/* =====================================================================
+   3. EQUIVALÊNCIA DE TAXAS (252 ⇄ 360/365)
+   ===================================================================== */
+function convertRate(taxa, baseOrigem, baseDestino){
+  const iDia = Math.pow(1 + taxa, 1 / baseOrigem) - 1;
+  return Math.pow(1 + iDia, baseDestino) - 1;
+}
+
+function calcEquivalencia(){
+  const taxaPct = parseNumBR('eq_taxa');
+  const origem = parseInt(document.getElementById('eq_origem').value, 10);
+  const destino = parseInt(document.getElementById('eq_destino').value, 10);
+
+  if (isNaN(taxaPct)) {
+    return showError('res_eq', 'Informe uma taxa válida.', ['eq_taxa']);
+  }
+  const i = taxaPct / 100;
+
+  const composta = convertRate(i, origem, destino);
+  const linear = i * (destino / origem); // proporcional simples, referência complementar
+
+  showResult('res_eq', `
+    <div class="result-grid">
+      ${resultItem(`Equivalente composta (base ${destino})`, fmtPct(composta), 'big')}
+      ${resultItem(`Proporcional linear (base ${destino})`, fmtPct(linear), 'blue')}
+      ${resultItem('Taxa diária efetiva', fmtPct(Math.pow(1+i,1/origem)-1, 6))}
+    </div>
+    <div class="result-note">Conversão composta (padrão de mercado): i_dia = (1+i)^(1/${origem}) − 1 → equivalente = (1+i_dia)^${destino} − 1. A coluna "linear" traz apenas a proporção simples para referência.</div>
+  `);
+}
+
+/* =====================================================================
+   4. GROSS-UP DE IR (LCA/LCI isentas vs CDB tributado)
+   ===================================================================== */
+function aliquotaIR_RF(dias){
+  for (const faixa of TABELA_IR_RF) {
+    if (dias <= faixa.ateDias) return faixa.aliquota;
+  }
+  return 0.15;
+}
+
+function calcGrossUp(){
+  const isentaPct = parseNumBR('gu_isenta');
+  const cdbPct = parseNumBR('gu_cdb'); // opcional
+  const dias = parseNumBR('gu_dias');
+
+  if (isNaN(isentaPct) || isNaN(dias) || dias <= 0) {
+    return showError('res_gu', 'Informe a taxa isenta (LCA/LCI) e o prazo em dias corridos.', ['gu_isenta','gu_dias']);
+  }
+  const aliquota = aliquotaIR_RF(dias);
+  const isenta = isentaPct / 100;
+  const brutoEquivalente = isenta / (1 - aliquota);
+
+  let extra = '';
+  if (!isNaN(cdbPct)) {
+    const cdb = cdbPct / 100;
+    const liquidoCDB = cdb * (1 - aliquota);
+    const melhor = liquidoCDB > isenta ? 'CDB' : (liquidoCDB < isenta ? 'LCA/LCI' : 'Empate técnico');
+    extra = `
+      ${resultItem('Taxa líquida do CDB informado', fmtPct(liquidoCDB), 'blue')}
+      ${resultItem('Melhor opção', melhor, 'big')}
+    `;
+  }
+
+  showResult('res_gu', `
+    <div class="result-grid">
+      ${resultItem('Alíquota de IR aplicável', fmtPct(aliquota, 1))}
+      ${resultItem('Taxa bruta equivalente (CDB)', fmtPct(brutoEquivalente), 'big')}
+      ${extra}
+    </div>
+    <div class="result-note">Para que um CDB tributado renda o mesmo líquido que a LCA/LCI isenta de ${fmtPct(isenta)}, ele precisa pagar pelo menos ${fmtPct(brutoEquivalente)} bruto ao ano, considerando IR de ${fmtPct(aliquota,1)} para prazo de ${dias} dias (tabela regressiva).</div>
+  `);
+}
+
+/* =====================================================================
+   5. RENDA VARIÁVEL — DIVIDEND YIELD & GORDON GROWTH
+   P0 = D1 / (r - g)
+   ===================================================================== */
+function calcGordon(){
+  const div = parseNumBR('gg_div');
+  const preco = parseNumBR('gg_preco');
+  const gPct = parseNumBR('gg_g');
+  const rPct = parseNumBR('gg_r');
+
+  if ([div, preco, gPct, rPct].some(v => isNaN(v)) || preco <= 0) {
+    return showError('res_gg', 'Preencha dividendo, preço, crescimento e taxa de desconto.', ['gg_div','gg_preco','gg_g','gg_r']);
+  }
+  const g = gPct / 100;
+  const r = rPct / 100;
+
+  if (r <= g) {
+    return showError('res_gg', 'A taxa de desconto (r) precisa ser maior que o crescimento (g) para o modelo de Gordon ser válido.', ['gg_r','gg_g']);
+  }
+
+  const dy = div / preco;
+  const d1 = div * (1 + g);
+  const precoJusto = d1 / (r - g);
+  const upside = (precoJusto - preco) / preco;
+
+  showResult('res_gg', `
+    <div class="result-grid">
+      ${resultItem('Dividend Yield atual', fmtPct(dy))}
+      ${resultItem('Preço justo (Gordon)', fmtBRL(precoJusto), 'big')}
+      ${resultItem('Upside / Downside', fmtPct(upside), upside >= 0 ? 'blue' : '')}
+    </div>
+    <div class="result-note">P₀ = D₁ / (r − g) = ${fmtBRL(d1)} / (${fmtPct(r)} − ${fmtPct(g)}). DY = Dividendo ÷ Preço atual.</div>
+  `);
+}
+
+/* =====================================================================
+   6. RENDA VARIÁVEL — MARGENS & BREAK-EVEN
+   ===================================================================== */
+function calcMargens(){
+  const receita = parseNumBR('bk_receita');
+  const cmv = parseNumBR('bk_cmv');
+  const lucro = parseNumBR('bk_lucro');
+  const fixos = parseNumBR('bk_fixos');
+  const preco = parseNumBR('bk_preco');
+  const custoVar = parseNumBR('bk_custovar');
+
+  if ([receita, cmv, lucro, fixos, preco, custoVar].some(v => isNaN(v))) {
+    return showError('res_bk', 'Preencha todos os campos com valores numéricos.', ['bk_receita','bk_cmv','bk_lucro','bk_fixos','bk_preco','bk_custovar']);
+  }
+  if (receita <= 0) {
+    return showError('res_bk', 'A receita deve ser maior que zero.', ['bk_receita']);
+  }
+  if (preco <= custoVar) {
+    return showError('res_bk', 'O preço de venda unitário deve ser maior que o custo variável unitário.', ['bk_preco','bk_custovar']);
+  }
+
+  const margemBruta = (receita - cmv) / receita;
+  const margemLiquida = lucro / receita;
+  const mcUnit = preco - custoVar;
+  const mcPct = mcUnit / preco;
+  const beUnidades = fixos / mcUnit;
+  const beReais = fixos / mcPct;
+
+  showResult('res_bk', `
+    <div class="result-grid">
+      ${resultItem('Margem bruta', fmtPct(margemBruta, 2))}
+      ${resultItem('Margem líquida', fmtPct(margemLiquida, 2))}
+      ${resultItem('Margem de contribuição', fmtPct(mcPct, 2), 'blue')}
+      ${resultItem('Break-even (unidades)', fmtNum(beUnidades, 1) + ' un.', 'big')}
+      ${resultItem('Break-even (R$)', fmtBRL(beReais), 'big')}
+    </div>
+    <div class="result-note">BE (un) = Custos Fixos ÷ Margem de Contribuição unitária. BE (R$) = Custos Fixos ÷ Margem de Contribuição %.</div>
+  `);
+}
+
+/* =====================================================================
+   SIMULADOR DINÂMICO DE LONGO PRAZO
+   Projeção mensal: aportes + valorização do ativo + dividendos com
+   reinvestimento parcial (percentual definido pelo usuário via slider).
+   ===================================================================== */
+
+// Sincronização slider <-> campo numérico do % de reinvestimento
+function syncReinvestFromSlider(){
+  const slider = document.getElementById('sim_reinvest_slider');
+  document.getElementById('sim_reinvest_num').value = slider.value;
+}
+function syncReinvestFromNumber(){
+  let v = parseNumBR('sim_reinvest_num');
+  if (isNaN(v)) return;
+  v = Math.min(100, Math.max(0, v));
+  document.getElementById('sim_reinvest_slider').value = v;
+}
+
+let simChartInstance = null;
+
+function calcSimuladorLongoPrazo(){
+  const inicial = parseNumBR('sim_inicial');
+  const aporte = parseNumBR('sim_aporte');
+  const anos = parseNumBR('sim_anos');
+  const valorizacaoPct = parseNumBR('sim_valorizacao');
+  const dyPct = parseNumBR('sim_dy');
+  let reinvestPct = parseNumBR('sim_reinvest_num');
+
+  if ([inicial, aporte, anos, valorizacaoPct, dyPct, reinvestPct].some(v => isNaN(v)) || inicial < 0 || aporte < 0 || anos <= 0) {
+    return showError('res_sim', 'Preencha valor inicial, aporte mensal, prazo, valorização, DY e % de reinvestimento com valores válidos.',
+      ['sim_inicial','sim_aporte','sim_anos','sim_valorizacao','sim_dy','sim_reinvest_num']);
+  }
+  reinvestPct = Math.min(100, Math.max(0, reinvestPct));
+
+  const taxaValorMensal = Math.pow(1 + valorizacaoPct / 100, 1 / 12) - 1;
+  const dyMensal = Math.pow(1 + dyPct / 100, 1 / 12) - 1;
+  const mesesTotal = Math.round(anos * 12);
+
+  let saldo = inicial;
+  let totalInvestidoBolso = inicial;   // aportes + valor inicial (dinheiro do próprio bolso)
+  let totalDividendosGerados = 0;
+  let totalDividendosReinvestidos = 0;
+  let totalRendaPassivaSacada = 0;     // dividendos NÃO reinvestidos, acumulados
+
+  // Séries para o gráfico (1 ponto por ano + ponto inicial)
+  const labels = ['Início'];
+  const seriePatrimonio = [saldo];
+  const serieInvestido = [totalInvestidoBolso];
+  const serieSacado = [totalRendaPassivaSacada];
+
+  for (let m = 1; m <= mesesTotal; m++) {
+    // 1) aporte mensal entra no saldo
+    saldo += aporte;
+    totalInvestidoBolso += aporte;
+
+    // 2) valorização do ativo no mês
+    const valorizacaoMes = saldo * taxaValorMensal;
+    saldo += valorizacaoMes;
+
+    // 3) dividendos gerados no mês, com base no saldo já valorizado
+    const dividendosMes = saldo * dyMensal;
+    totalDividendosGerados += dividendosMes;
+
+    // 4) split conforme % de reinvestimento definido pelo usuário
+    const reinvestido = dividendosMes * (reinvestPct / 100);
+    const sacado = dividendosMes - reinvestido;
+
+    totalDividendosReinvestidos += reinvestido;
+    totalRendaPassivaSacada += sacado;
+
+    // 5) parte reinvestida soma ao saldo principal -> sofre juros compostos no mês seguinte
+    saldo += reinvestido;
+
+    if (m % 12 === 0) {
+      labels.push('Ano ' + (m / 12));
+      seriePatrimonio.push(saldo);
+      serieInvestido.push(totalInvestidoBolso);
+      serieSacado.push(totalRendaPassivaSacada);
+    }
+  }
+  // garante o último ponto se o prazo não for múltiplo exato de 12 meses
+  if (mesesTotal % 12 !== 0) {
+    labels.push('Fim (' + (mesesTotal / 12).toFixed(1) + ' anos)');
+    seriePatrimonio.push(saldo);
+    serieInvestido.push(totalInvestidoBolso);
+    serieSacado.push(totalRendaPassivaSacada);
+  }
+
+  const patrimonioFinal = saldo;
+  const lucroValorizacaoJuros = patrimonioFinal - totalInvestidoBolso;
+
+  showResult('res_sim', `
+    <div class="result-grid">
+      ${resultItem('Patrimônio Final Acumulado', fmtBRL(patrimonioFinal), 'big')}
+      ${resultItem('Total Investido do Próprio Bolso', fmtBRL(totalInvestidoBolso))}
+      ${resultItem('Lucro por Valorização/Juros', fmtBRL(lucroValorizacaoJuros), 'blue')}
+      ${resultItem('Total de Renda Passiva Sacada', fmtBRL(totalRendaPassivaSacada), 'big')}
+    </div>
+    <div class="result-note">
+      Dividendos totais gerados no período: ${fmtBRL(totalDividendosGerados)} — dos quais
+      ${fmtBRL(totalDividendosReinvestidos)} foram reinvestidos (${fmtPct(reinvestPct/100,1)}) e
+      ${fmtBRL(totalRendaPassivaSacada)} foram sacados como renda passiva (${fmtPct(1-reinvestPct/100,1)}).
+      O patrimônio final soma aportes, valorização do ativo e dividendos reinvestidos; a renda sacada é dinheiro
+      que já saiu do bolso do cliente ao longo do caminho e não sofre mais o efeito dos juros compostos.
+    </div>
+    <div class="sim-chart-wrap"><canvas id="sim_chart_canvas"></canvas></div>
+    <div class="sim-legend">
+      <span><i class="swatch" style="background:#00e676;"></i> Patrimônio Acumulado</span>
+      <span><i class="swatch" style="background:#3d8bfd;"></i> Total Investido (aportes)</span>
+      <span><i class="swatch" style="background:#ffb74d;border-top:2px dashed #ffb74d;height:0;"></i> Renda Passiva Sacada (acumulada)</span>
+    </div>
+  `);
+
+  drawSimChart(labels, seriePatrimonio, serieInvestido, serieSacado);
+}
+
+function drawSimChart(labels, patrimonio, investido, sacado){
+  const canvas = document.getElementById('sim_chart_canvas');
+  if (!canvas || typeof Chart === 'undefined') return;
+  if (simChartInstance) simChartInstance.destroy();
+
+  simChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Patrimônio Acumulado',
+          data: patrimonio,
+          borderColor: '#00e676',
+          backgroundColor: 'rgba(0,230,118,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0.3,
+          fill: true
+        },
+        {
+          label: 'Total Investido (aportes)',
+          data: investido,
+          borderColor: '#3d8bfd',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.3,
+          fill: false
+        },
+        {
+          label: 'Renda Passiva Sacada (acumulada)',
+          data: sacado,
+          borderColor: '#ffb74d',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          tension: 0.3,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b949e', font: { size: 10 } } },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: {
+            color: '#8b949e',
+            font: { size: 10 },
+            callback: (v) => new Intl.NumberFormat('pt-BR', { notation: 'compact', compactDisplay: 'short' }).format(v)
+          }
+        }
+      }
+    }
+  });
+}
+
+/* =====================================================================
+   7. PREVIDÊNCIA — PGBL vs VGBL
+   ===================================================================== */
+function calcPGBL(){
+  const renda = parseNumBR('pg_renda');
+  const valor = parseNumBR('pg_valor');
+  const aliquota = parseFloat(document.getElementById('pg_aliquota').value);
+
+  if (isNaN(renda) || isNaN(valor) || renda <= 0 || valor <= 0) {
+    return showError('res_pg', 'Informe a renda bruta anual e o valor a investir.', ['pg_renda','pg_valor']);
+  }
+
+  const limite = renda * LIMITE_DEDUCAO_PGBL;
+  const baseDedutivel = Math.min(valor, limite);
+  const excedente = Math.max(0, valor - limite);
+  const beneficio = baseDedutivel * aliquota;
+
+  let nota = `O valor dedutível é limitado a 12% da renda bruta tributável (${fmtBRL(limite)}).`;
+  if (excedente > 0) {
+    nota += ` O excedente de ${fmtBRL(excedente)} não gera dedução no PGBL — recomenda-se direcioná-lo ao VGBL.`;
+  }
+
+  showResult('res_pg', `
+    <div class="result-grid">
+      ${resultItem('Limite dedutível (12% da renda)', fmtBRL(limite))}
+      ${resultItem('Valor efetivamente dedutível', fmtBRL(baseDedutivel), 'blue')}
+      ${resultItem('Economia fiscal estimada (PGBL)', fmtBRL(beneficio), 'big')}
+      ${excedente > 0 ? resultItem('Excedente sem dedução → sugerir VGBL', fmtBRL(excedente)) : ''}
+    </div>
+    <div class="result-note">${nota} Benefício = valor dedutível × alíquota marginal informada (${fmtPct(aliquota,1)}).</div>
+  `);
+}
+
+/* =====================================================================
+   8. PREVIDÊNCIA — COMPARADOR PROGRESSIVA vs REGRESSIVA
+   ===================================================================== */
+function aliquotaRegressivaPrev(anos){
+  for (const faixa of TABELA_IR_PREV_REGRESSIVA) {
+    if (anos <= faixa.ateAnos) return faixa.aliquota;
+  }
+  return 0.10;
+}
+
+function calcTabelas(){
+  const anos = parseNumBR('tb_anos');
+  const marginal = parseFloat(document.getElementById('tb_marginal').value);
+
+  if (isNaN(anos) || anos < 0) {
+    return showError('res_tb', 'Informe o tempo de acumulação estimado em anos.', ['tb_anos']);
+  }
+
+  const regressiva = aliquotaRegressivaPrev(anos);
+  const diferenca = regressiva - marginal;
+  let sugestao;
+  if (Math.abs(diferenca) < 0.0001) {
+    sugestao = 'Empate técnico entre as tabelas';
+  } else if (regressiva < marginal) {
+    sugestao = 'Tabela Regressiva';
+  } else {
+    sugestao = 'Tabela Progressiva';
+  }
+
+  showResult('res_tb', `
+    <div class="result-grid">
+      ${resultItem('Alíquota Regressiva (pelo prazo)', fmtPct(regressiva, 1))}
+      ${resultItem('Alíquota Progressiva (informada)', fmtPct(marginal, 1))}
+      ${resultItem('Sugestão para o cliente', sugestao, 'big')}
+    </div>
+    <div class="result-note">Regressiva: quanto maior o prazo de acumulação, menor a alíquota (35% → 10%, mínimo de 10 anos p/ menor faixa). Progressiva: segue a tabela do IRPF vigente no resgate/recebimento. Comparação simplificada — considere também liquidez e planejamento sucessório.</div>
+  `);
+}
+
+/* =====================================================================
+   9. MERCADO EM TEMPO REAL
+   Fonte: HG Brasil Finance API (https://api.hgbrasil.com/finance)
+   Documentação: https://hgbrasil.com/docs/finance/
+   ===================================================================== */
+
+// >>> Insira aqui sua chave gratuita gerada em https://hgbrasil.com/console <<<
+const HG_API_KEY = 'SUA_CHAVE_AQUI';
+
+// Endpoint principal: índices (Ibovespa / IFIX) + câmbio (USD/EUR)
+const HG_FINANCE_URL = `https://api.hgbrasil.com/finance?key=${HG_API_KEY}&format=json-cors`;
+// Endpoint de ações individuais (as 5 mais negociadas da B3)
+const HG_STOCKS_SYMBOLS = ['PETR4', 'VALE3', 'ITUB4', 'BBDC4', 'MGLU3'];
+const HG_STOCKS_URL = `https://api.hgbrasil.com/finance/stock_price?key=${HG_API_KEY}&symbol=${HG_STOCKS_SYMBOLS.join(',')}&format=json-cors`;
+
+// Lista de ativos exibidos no dashboard (índices + câmbio + ações)
+const MARKET_ASSETS = [
+  { id: 'IBOVESPA', label: 'Ibovespa', full: 'Índice Bovespa (^BVSP)', type: 'index', unit: 'pts' },
+  { id: 'IFIX',     label: 'IFIX',     full: 'Índice de Fundos Imobiliários', type: 'index', unit: 'pts' },
+  { id: 'USD',      label: 'Dólar',    full: 'USD / BRL', type: 'currency', unit: 'R$' },
+  { id: 'EUR',      label: 'Euro',     full: 'EUR / BRL', type: 'currency', unit: 'R$' },
+  { id: 'PETR4',    label: 'PETR4',    full: 'Petrobras PN', type: 'stock', unit: 'R$' },
+  { id: 'VALE3',    label: 'VALE3',    full: 'Vale ON', type: 'stock', unit: 'R$' },
+  { id: 'ITUB4',    label: 'ITUB4',    full: 'Itaú Unibanco PN', type: 'stock', unit: 'R$' },
+  { id: 'BBDC4',    label: 'BBDC4',    full: 'Bradesco PN', type: 'stock', unit: 'R$' },
+  { id: 'MGLU3',    label: 'MGLU3',    full: 'Magazine Luiza ON', type: 'stock', unit: 'R$' }
+];
+
+// Dados de demonstração (usados apenas se a API não responder / sem chave configurada)
+const MARKET_DEMO_DATA = {
+  IBOVESPA: { price: 138452.10, change: 0.62 },
+  IFIX:     { price: 3312.87,   change: -0.18 },
+  USD:      { price: 5.42,      change: 0.31 },
+  EUR:      { price: 5.87,      change: -0.09 },
+  PETR4:    { price: 38.21,     change: -0.87 },
+  VALE3:    { price: 61.04,     change: 1.12 },
+  ITUB4:    { price: 34.55,     change: 0.44 },
+  BBDC4:    { price: 14.28,     change: -0.35 },
+  MGLU3:    { price: 8.92,      change: 2.65 }
+};
+
+const assetCharts = {}; // guarda instâncias Chart.js para poder destruir/recriar ao atualizar
+
+function setMarketStatus(state, text){
+  const dot = document.getElementById('market_dot');
+  const label = document.getElementById('market_status_text');
+  dot.className = 'dot ' + (state === 'live' ? 'live' : state === 'error' ? 'stale' : '');
+  label.textContent = text;
+}
+
+function renderMarketSkeleton(){
+  const grid = document.getElementById('market_grid');
+  grid.innerHTML = MARKET_ASSETS.map(a => `
+    <div class="asset-card skeleton" id="card_${a.id}">Carregando ${a.label}…</div>
+  `).join('');
+}
+
+async function loadMarketData(){
+  const btn = document.getElementById('btn_refresh_market');
+  btn.classList.add('spinning');
+  setMarketStatus('loading', 'Atualizando cotações…');
+  renderMarketSkeleton();
+
+  let quotes = {};
+  let usedDemo = false;
+
+  try {
+    if (!HG_API_KEY || HG_API_KEY === 'SUA_CHAVE_AQUI') {
+      throw new Error('Chave da HG Brasil não configurada.');
+    }
+
+    const [generalRes, stocksRes] = await Promise.all([
+      fetch(HG_FINANCE_URL),
+      fetch(HG_STOCKS_URL)
+    ]);
+    if (!generalRes.ok || !stocksRes.ok) throw new Error('Falha na resposta da API.');
+
+    const generalData = await generalRes.json();
+    const stocksData = await stocksRes.json();
+
+    const stocksResults = generalData.results && generalData.results.stocks ? generalData.results.stocks : {};
+    const currenciesResults = generalData.results && generalData.results.currencies ? generalData.results.currencies : {};
+
+    quotes.IBOVESPA = stocksResults.IBOVESPA
+      ? { price: stocksResults.IBOVESPA.points, change: stocksResults.IBOVESPA.variation }
+      : null;
+    quotes.IFIX = stocksResults.IFIX
+      ? { price: stocksResults.IFIX.points, change: stocksResults.IFIX.variation }
+      : null;
+    quotes.USD = currenciesResults.USD
+      ? { price: currenciesResults.USD.buy, change: currenciesResults.USD.variation }
+      : null;
+    quotes.EUR = currenciesResults.EUR
+      ? { price: currenciesResults.EUR.buy, change: currenciesResults.EUR.variation }
+      : null;
+
+    HG_STOCKS_SYMBOLS.forEach(sym => {
+      const r = stocksData.results ? stocksData.results[sym] : null;
+      quotes[sym] = r ? { price: r.price, change: r.change_percent } : null;
+    });
+
+    // Se algum ativo não veio na resposta, completa com demo para não quebrar o layout
+    MARKET_ASSETS.forEach(a => {
+      if (!quotes[a.id]) quotes[a.id] = MARKET_DEMO_DATA[a.id];
+    });
+
+    setMarketStatus('live', 'Dados ao vivo — HG Brasil Finance · ' + new Date().toLocaleTimeString('pt-BR'));
+  } catch (err) {
+    usedDemo = true;
+    quotes = MARKET_DEMO_DATA;
+    setMarketStatus('error', 'Não foi possível buscar dados ao vivo — exibindo demonstração.');
+  }
+
+  renderMarketCards(quotes, usedDemo);
+  btn.classList.remove('spinning');
+}
+
+function renderMarketCards(quotes, isDemo){
+  const grid = document.getElementById('market_grid');
+  grid.innerHTML = '';
+
+  MARKET_ASSETS.forEach(asset => {
+    const q = quotes[asset.id];
+    const card = document.createElement('div');
+    card.className = 'asset-card';
+    card.id = 'card_' + asset.id;
+
+    if (!q) {
+      card.classList.add('err');
+      card.innerHTML = `<div class="asset-top"><div><div class="asset-name">${asset.label}</div><div class="asset-full">${asset.full}</div></div></div>
+        <div class="result-note" style="padding:0;border:none;">Sem dados disponíveis.</div>`;
+      grid.appendChild(card);
+      return;
+    }
+
+    const up = q.change > 0;
+    const flat = q.change === 0;
+    const changeClass = flat ? 'flat' : (up ? 'up' : 'down');
+    const arrow = flat ? '→' : (up ? '▲' : '▼');
+    const priceLabel = asset.unit === 'pts' ? fmtNum(q.price, 2) : fmtBRL(q.price);
+
+    card.innerHTML = `
+      <div class="asset-top">
+        <div>
+          <div class="asset-name">${asset.label}</div>
+          <div class="asset-full">${asset.full}</div>
+        </div>
+        <div class="asset-badge">${asset.type === 'stock' ? 'AÇÃO' : asset.type === 'currency' ? 'CÂMBIO' : 'ÍNDICE'}</div>
+      </div>
+      <div class="asset-price">${priceLabel}</div>
+      <div class="asset-change ${changeClass}">${arrow} ${fmtNum(Math.abs(q.change), 2)}%</div>
+      <canvas id="chart_${asset.id}"></canvas>
+    `;
+    grid.appendChild(card);
+    drawSparkline(asset.id, q.change, up);
+  });
+
+  if (isDemo) {
+    document.querySelectorAll('.asset-card').forEach(c => c.style.opacity = '0.92');
+  }
+}
+
+// Gera uma linha de tendência sintética (início plano → fecha na variação do dia).
+// OBS: o plano gratuito da HG Brasil não fornece série intradiária real;
+// este sparkline é apenas um indicador visual de direção, não um gráfico histórico real.
+function drawSparkline(assetId, changePercent, isUp){
+  const canvas = document.getElementById('chart_' + assetId);
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  if (assetCharts[assetId]) {
+    assetCharts[assetId].destroy();
+  }
+
+  const points = 12;
+  const data = [];
+  let acc = 0;
+  for (let i = 0; i < points; i++) {
+    const progress = i / (points - 1);
+    const noise = (Math.sin(i * 1.7) * 0.15) * Math.abs(changePercent || 0.5);
+    acc = progress * (changePercent || 0.5) + noise;
+    data.push(acc);
+  }
+  data[points - 1] = changePercent || 0; // fecha exatamente na variação informada
+
+  const color = isUp ? '#00e676' : (changePercent === 0 ? '#8b949e' : '#ff6b6b');
+
+  assetCharts[assetId] = new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: data.map((_, i) => i),
+      datasets: [{
+        data,
+        borderColor: color,
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.35,
+        fill: true,
+        backgroundColor: (ctx) => {
+          const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 46);
+          g.addColorStop(0, color + '33');
+          g.addColorStop(1, color + '00');
+          return g;
+        }
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+      elements: { line: { borderJoinStyle: 'round' } }
+    }
+  });
+}
+
+/* =====================================================================
+   10. NOTÍCIAS & FATOS RELEVANTES
+   Fonte: RSS do InfoMoney convertido via rss2json.com (contorna CORS)
+   ===================================================================== */
+const RSS_FEED_URL = 'https://www.infomoney.com.br/mercados/feed/';
+const RSS_FALLBACK_URL = 'https://www.infomoney.com.br/feed/';
+const RSS2JSON_ENDPOINT = 'https://api.rss2json.com/v1/api.json?rss_url=';
+
+const NEWS_DEMO_DATA = [
+  {
+    title: 'Ibovespa opera em alta acompanhando exterior positivo',
+    description: 'Investidores repercutem dados de inflação nos EUA e movimentam o fluxo para ativos de risco emergentes.',
+    link: 'https://www.infomoney.com.br/mercados/',
+    pubDate: new Date().toISOString()
+  },
+  {
+    title: 'Dólar recua com fluxo estrangeiro para a bolsa brasileira',
+    description: 'Moeda americana cede frente ao real em dia de maior apetite por ativos locais.',
+    link: 'https://www.infomoney.com.br/mercados/',
+    pubDate: new Date(Date.now() - 3600 * 1000).toISOString()
+  },
+  {
+    title: 'Banco Central sinaliza cautela na próxima decisão de juros',
+    description: 'Ata do Copom reforça postura conservadora diante do cenário fiscal e inflacionário.',
+    link: 'https://www.infomoney.com.br/mercados/',
+    pubDate: new Date(Date.now() - 7200 * 1000).toISOString()
+  },
+  {
+    title: 'Empresas do Ibovespa antecipam temporada de resultados',
+    description: 'Analistas destacam setores de bancos e commodities como principais vetores de atenção.',
+    link: 'https://www.infomoney.com.br/mercados/',
+    pubDate: new Date(Date.now() - 10800 * 1000).toISOString()
+  }
+];
+
+function setNewsStatus(state, text){
+  const dot = document.getElementById('news_dot');
+  const label = document.getElementById('news_status_text');
+  dot.className = 'dot ' + (state === 'live' ? 'live' : state === 'error' ? 'stale' : '');
+  label.textContent = text;
+}
+
+function renderNewsSkeleton(){
+  document.getElementById('news_feed').innerHTML = `<div class="news-skeleton">Buscando as últimas notícias…</div>`;
+}
+
+async function fetchRssAsJson(rssUrl){
+  const res = await fetch(RSS2JSON_ENDPOINT + encodeURIComponent(rssUrl));
+  if (!res.ok) throw new Error('Falha ao converter RSS.');
+  const data = await res.json();
+  if (data.status !== 'ok' || !Array.isArray(data.items)) throw new Error('Resposta inválida do rss2json.');
+  return data.items;
+}
+
+async function loadNewsData(){
+  const btn = document.getElementById('btn_refresh_news');
+  btn.classList.add('spinning');
+  setNewsStatus('loading', 'Buscando notícias…');
+  renderNewsSkeleton();
+
+  let items = [];
+  let isDemo = false;
+
+  try {
+    items = await fetchRssAsJson(RSS_FEED_URL);
+  } catch (e1) {
+    try {
+      items = await fetchRssAsJson(RSS_FALLBACK_URL);
+    } catch (e2) {
+      items = NEWS_DEMO_DATA;
+      isDemo = true;
+    }
+  }
+
+  renderNewsFeed(items, isDemo);
+  btn.classList.remove('spinning');
+
+  if (isDemo) {
+    setNewsStatus('error', 'Não foi possível buscar o feed ao vivo — exibindo notícias de demonstração.');
+  } else {
+    setNewsStatus('live', 'Feed ao vivo — InfoMoney · ' + new Date().toLocaleTimeString('pt-BR'));
+  }
+}
+
+function stripHtml(html){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html || '';
+  return (tmp.textContent || tmp.innerText || '').trim();
+}
+
+function timeAgo(dateStr){
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return '';
+  const diffMs = Date.now() - date.getTime();
+  const diffMin = Math.round(diffMs / 60000);
+  if (diffMin < 1) return 'agora mesmo';
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffH = Math.round(diffMin / 60);
+  if (diffH < 24) return `há ${diffH}h`;
+  const diffD = Math.round(diffH / 24);
+  return `há ${diffD}d · ${date.toLocaleDateString('pt-BR')}`;
+}
+
+function renderNewsFeed(items, isDemo){
+  const feed = document.getElementById('news_feed');
+  const list = items.slice(0, 12);
+
+  if (list.length === 0) {
+    feed.innerHTML = `<div class="news-skeleton">Nenhuma notícia encontrada no momento.</div>`;
+    return;
+  }
+
+  feed.innerHTML = list.map(item => {
+    const title = item.title || 'Sem título';
+    const desc = stripHtml(item.description || item.content || '').slice(0, 180);
+    const link = item.link || '#';
+    const when = timeAgo(item.pubDate);
+    return `
+      <article class="news-item">
+        <div class="news-meta">
+          <span class="news-src">InfoMoney</span>
+          <span>·</span>
+          <span>${when}</span>
+        </div>
+        <h3>${title}</h3>
+        <p>${desc}${desc.length >= 180 ? '…' : ''}</p>
+        <a class="news-link" href="${link}" target="_blank" rel="noopener noreferrer">Ler notícia completa ↗</a>
+      </article>
+    `;
+  }).join('');
+
+  if (isDemo) {
+    feed.insertAdjacentHTML('afterbegin', `<div class="news-skeleton" style="text-align:left;">⚠️ Exibindo notícias de demonstração (feed ao vivo indisponível no momento).</div>`);
+  }
+}
+</script>
+</body>
+</html>
