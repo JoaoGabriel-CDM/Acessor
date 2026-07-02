@@ -86,6 +86,22 @@
 
   /* CONTENT */
   .content{flex:1;padding:32px 40px 80px;max-width:1200px;}
+  
+  /* IBOVESPA GLOBAL WIDGET */
+  #global-ibov-widget {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    background: var(--glass);
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    border: 1px solid var(--glass-border);
+    width: fit-content;
+    margin-bottom: 24px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
   .tab{display:none;animation:fadeIn .25s ease;}
   .tab.active{display:block;}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
@@ -123,6 +139,7 @@
     padding:10px 12px;border-radius:10px;
     font-size:14px;font-family:var(--mono);
     outline:none;transition:border-color .15s, box-shadow .15s;
+    color-scheme:dark;
   }
   .field input::placeholder{color:#54606c;}
   .field input:focus, .field select:focus{
@@ -131,6 +148,23 @@
   }
   .field input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,107,107,0.14);}
   .field select{font-family:inherit;}
+  
+  select, .field select, select#sim_renda_fixa,
+  select#eq_origem, select#eq_destino, select#pg_aliquota, select#tb_marginal{
+    background-color:#161b22 !important;
+    color:#e6edf3 !important;
+    color-scheme:dark;
+  }
+  select option, .field select option, select#sim_renda_fixa option,
+  select#eq_origem option, select#eq_destino option,
+  select#pg_aliquota option, select#tb_marginal option{
+    background-color:#161b22 !important;
+    color:#e6edf3 !important;
+  }
+  .field input[readonly]{
+    opacity:0.7;
+    cursor:not-allowed;
+  }
   .row-actions{display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;}
   .btn{
     background:linear-gradient(135deg,var(--green),#00c766);
@@ -279,8 +313,12 @@
   </aside>
 
   <main class="content">
+    
+    <div id="global-ibov-widget">
+        <span style="color: var(--muted); font-weight: bold; letter-spacing: 1px; font-size: 11px;">IBOVESPA</span>
+        <div id="global-ibov-data" style="font-size: 14px; color: var(--muted);">Buscando índice...</div>
+    </div>
 
-    <!-- =================== RENDA FIXA =================== -->
     <section id="tab-rendafixa" class="tab active">
       <div class="page-header">
         <h1>Renda Fixa — Títulos Públicos &amp; Crédito Privado</h1>
@@ -288,12 +326,9 @@
       </div>
 
       <div class="cards-grid cols-2">
-
-        <!-- 1. Título sem cupom -->
         <div class="calc-card">
           <h2>Título Zero Cupom <span class="tag">LTN / NTN-B Principal</span></h2>
           <p class="sub">Cálculo de PU pela taxa, ou da taxa (yield) a partir do PU de mercado.</p>
-
           <p class="mini-title">Calcular PU pela taxa</p>
           <div class="field-grid">
             <div class="field">
@@ -339,7 +374,6 @@
           <div class="result-card" id="res_zc_ytm"></div>
         </div>
 
-        <!-- 2. Com cupom semestral -->
         <div class="calc-card">
           <h2>Título com Cupom <span class="tag">NTN-F / NTN-B</span></h2>
           <p class="sub">PU pelo valor presente do fluxo de cupons semestrais + principal.</p>
@@ -371,12 +405,11 @@
           </div>
           <div class="row-actions">
             <button class="btn" onclick="calcComCupom()">Calcular PU</button>
-            <span class="hint">PU = Σ CFᵢ / (1+i)^(duᵢ/252)</span>
+            <span class="hint">PU = Σ CFᵢ / (1+i)^(du\ᵢ/252)</span>
           </div>
           <div class="result-card" id="res_cc"></div>
         </div>
 
-        <!-- 3. Equivalência de taxas -->
         <div class="calc-card">
           <h2>Equivalência de Taxas</h2>
           <p class="sub">Conversão entre bases de dias úteis (252) e dias corridos (360/365).</p>
@@ -409,7 +442,6 @@
           <div class="result-card" id="res_eq"></div>
         </div>
 
-        <!-- 4. Gross-up IR -->
         <div class="calc-card">
           <h2>Gross-Up de IR <span class="tag">Isento vs Tributado</span></h2>
           <p class="sub">Compara LCA/LCI (isentas) com CDB (tributado) pela tabela regressiva.</p>
@@ -433,11 +465,9 @@
           </div>
           <div class="result-card" id="res_gu"></div>
         </div>
-
       </div>
     </section>
 
-    <!-- =================== RENDA VARIÁVEL =================== -->
     <section id="tab-rendavariavel" class="tab">
       <div class="page-header">
         <h1>Renda Variável &amp; Finanças</h1>
@@ -445,7 +475,6 @@
       </div>
 
       <div class="cards-grid cols-2">
-
         <div class="calc-card">
           <h2>Dividend Yield &amp; Gordon Growth</h2>
           <p class="sub">Preço justo com crescimento constante de dividendos (Modelo de Gordon).</p>
@@ -509,11 +538,9 @@
           </div>
           <div class="result-card" id="res_bk"></div>
         </div>
-
       </div>
     </section>
 
-    <!-- =================== PREVIDÊNCIA =================== -->
     <section id="tab-previdencia" class="tab">
       <div class="page-header">
         <h1>Previdência Privada</h1>
@@ -521,7 +548,6 @@
       </div>
 
       <div class="cards-grid cols-2">
-
         <div class="calc-card">
           <h2>Simulador PGBL vs VGBL</h2>
           <p class="sub">Benefício fiscal do PGBL limitado a 12% da renda bruta tributável.</p>
@@ -576,11 +602,9 @@
           </div>
           <div class="result-card" id="res_tb"></div>
         </div>
-
       </div>
     </section>
 
-    <!-- =================== SIMULADOR DE LONGO PRAZO =================== -->
     <section id="tab-simulador" class="tab">
       <div class="page-header">
         <h1>Simulador Dinâmico de Longo Prazo</h1>
@@ -591,7 +615,6 @@
         <div class="calc-card">
           <h2>Parâmetros da Simulação <span class="tag">Juros Compostos + Dividendos</span></h2>
           <p class="sub">Defina os aportes, a expectativa de retorno e quanto dos dividendos deve ser reinvestido.</p>
-
           <div class="field-grid">
             <div class="field">
               <label>Valor inicial investido (R$)</label>
@@ -605,8 +628,35 @@
               <label>Prazo da simulação (anos)</label>
               <input type="text" inputmode="decimal" id="sim_anos" placeholder="Ex: 15">
             </div>
+            
+            <div class="field" style="grid-column:1/-1;">
+              <label>Origem dos dados de retorno esperado</label>
+              <div style="display:flex;gap:10px;margin-top:2px;">
+                <button type="button" class="btn secondary" id="btn_modo_auto" onclick="setModoSimulador('auto')" style="padding:8px 16px;font-size:12.5px;">📡 Automático (via Mercado)</button>
+                <button type="button" class="btn secondary" id="btn_modo_manual" onclick="setModoSimulador('manual')" style="padding:8px 16px;font-size:12.5px;">✍️ Manual</button>
+              </div>
+            </div>
+            
+            <div class="field" id="field_sim_ticker" style="display:none; grid-column: 1/-1;">
+              <label>Buscar Ativo (Ações/FIIs) ou Escolher Renda Fixa</label>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                  <select id="sim_renda_fixa" onchange="applyRendaFixaSim()" style="flex: 1; min-width: 200px;">
+                      <option value="">Nenhum (Usar Ações/FIIs ao lado)</option>
+                      <option value="10.50">Tesouro Selic (Aprox. 10.50% a.a)</option>
+                      <option value="10.40">CDB 100% CDI (Aprox. 10.40% a.a)</option>
+                      <option value="9.00">Tesouro IPCA+ (Inflação + Aprox. 5.5% a.a)</option>
+                  </select>
+                  
+                  <div style="position: relative; flex: 2; min-width: 200px;">
+                      <input type="text" id="sim_search_input" placeholder="Digite o ticker (ex: PETR4, MXRF11)..." autocomplete="off" oninput="debounceSearchAsset()" style="width: 100%;">
+                      <div id="sim_search_results" style="position: absolute; top: 100%; left: 0; width: 100%; background: var(--bg-elev); border: 1px solid var(--glass-border); border-radius: 8px; z-index: 999; max-height: 200px; overflow-y: auto; display: none;"></div>
+                  </div>
+              </div>
+              <span class="hint" id="sim_auto_status" style="margin-top:8px; display:block;"></span>
+            </div>
+
             <div class="field">
-              <label>Valorização anual esperada do ativo (%)</label>
+              <label>Valorização anual esperada (%)</label>
               <input type="text" inputmode="decimal" id="sim_valorizacao" placeholder="Ex: 8">
             </div>
             <div class="field">
@@ -614,30 +664,23 @@
               <input type="text" inputmode="decimal" id="sim_dy" placeholder="Ex: 6">
             </div>
           </div>
-
           <div class="field" style="margin-bottom:16px;">
             <label>% dos Dividendos a Reinvestir (o restante vira Renda Passiva sacada)</label>
             <div style="display:flex;align-items:center;gap:12px;">
-              <input type="range" id="sim_reinvest_slider" min="0" max="100" step="0.5" value="50"
-                     oninput="syncReinvestFromSlider()" style="flex:1;accent-color:var(--green);">
-              <input type="text" inputmode="decimal" id="sim_reinvest_num" value="50"
-                     oninput="syncReinvestFromNumber()"
-                     style="width:76px;text-align:center;background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);color:var(--text);padding:9px 8px;border-radius:10px;font-family:var(--mono);font-size:14px;">
+              <input type="range" id="sim_reinvest_slider" min="0" max="100" step="0.5" value="50" oninput="syncReinvestFromSlider()" style="flex:1;accent-color:var(--green);">
+              <input type="text" inputmode="decimal" id="sim_reinvest_num" value="50" oninput="syncReinvestFromNumber()" style="width:76px;text-align:center;background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);color:var(--text);padding:9px 8px;border-radius:10px;font-family:var(--mono);font-size:14px;">
               <span style="color:var(--muted);font-size:13px;">%</span>
             </div>
           </div>
-
           <div class="row-actions">
             <button class="btn" onclick="calcSimuladorLongoPrazo()">Simular</button>
             <span class="hint">Dividendos do mês = Saldo × DY mensal → parte reinveste (compõe), parte é sacada (renda passiva)</span>
           </div>
-
           <div class="result-card" id="res_sim"></div>
         </div>
       </div>
     </section>
 
-    <!-- =================== MERCADO EM TEMPO REAL =================== -->
     <section id="tab-mercado" class="tab">
       <div class="page-header">
         <h1>Mercado em Tempo Real</h1>
@@ -654,48 +697,20 @@
         </button>
       </div>
 
-      <div class="market-grid" id="market_grid">
-        <!-- cards injetados via JS -->
-      </div>
+      <div class="market-grid" id="market_grid"></div>
 
       <div class="api-note">
-        <b>Sobre os dados:</b> as cotações são obtidas em tempo real via <b>HG Brasil Finance API</b>
-        (<code class="const">api.hgbrasil.com/finance</code>). Para usar dados reais, gere uma chave gratuita em
-        <code class="const">hgbrasil.com/console</code> e informe-a na constante <code class="const">HG_API_KEY</code>
-        no início do <code class="const">&lt;script&gt;</code>. O plano gratuito não retorna série histórica
-        intradiária — por isso a linha de tendência de cada card é gerada a partir do preço atual e da variação
-        do dia, servindo como indicador visual e não como gráfico intraday real. Sem chave configurada ou em caso
-        de falha de rede/CORS, o hub exibe dados de demonstração para que o layout permaneça funcional.
+        Dados fornecidos via API da <b>Brapi</b>. Os minicharts mostram a tendência histórica recente do ativo. Código configurado de forma resiliente para falhas de rede.
       </div>
     </section>
 
-    <!-- =================== NOTÍCIAS & FATOS RELEVANTES =================== -->
     <section id="tab-noticias" class="tab">
       <div class="page-header">
-        <h1>Notícias &amp; Fatos Relevantes</h1>
-        <p>Feed em tempo real com as principais notícias do mercado financeiro brasileiro.</p>
+        <h1>Notícias &amp; Fatos Focados em Mercado</h1>
+        <p>Feed integrado em tempo real proveniente dos principais portais de finanças.</p>
       </div>
-
-      <div class="market-toolbar">
-        <div class="market-status">
-          <span class="dot" id="news_dot"></span>
-          <span id="news_status_text">Aguardando atualização…</span>
-        </div>
-        <button class="btn-refresh" id="btn_refresh_news" onclick="loadNewsData()">
-          <span class="refresh-icon">⟳</span> Atualizar Notícias
-        </button>
-      </div>
-
       <div class="news-feed" id="news_feed">
-        <div class="news-skeleton">Clique em "Atualizar Notícias" ou aguarde o carregamento automático…</div>
-      </div>
-
-      <div class="api-note">
-        <b>Sobre a fonte:</b> o feed consome o RSS público do <b>InfoMoney</b>
-        (<code class="const">infomoney.com.br/mercados/feed</code>), convertido para JSON pelo serviço gratuito
-        <code class="const">rss2json.com</code> — necessário porque o navegador bloqueia leitura direta de RSS
-        de outro domínio por política de CORS. O serviço gratuito tem limite de requisições por hora; em caso de
-        indisponibilidade, o hub exibe manchetes de demonstração.
+        <div class="news-skeleton">Carregando notícias…</div>
       </div>
     </section>
 
@@ -703,933 +718,929 @@
 </div>
 
 <script>
-/* =====================================================================
-   CONSTANTES DE MERCADO (Brasil)
-   ===================================================================== */
-const DU_ANO = 252;      // Dias úteis padrão para anualização (ANBIMA / mercado de renda fixa BR)
-const DC_360 = 360;      // Base comercial
-const DC_365 = 365;      // Base civil
+/* ----- VARIÁVEIS GLOBAIS DE ESTADO ----- */
+let simChart = null;
+let modoSimulador = 'manual';
+let activeMiniCharts = {};
+let isLoadingMarket = false;
+let simSearchTimeout = null;
 
-// Tabela regressiva de IR para Renda Fixa (CDB, Fundos, Debêntures não incentivadas)
-const TABELA_IR_RF = [
-  { ateDias: 180, aliquota: 0.225 },
-  { ateDias: 360, aliquota: 0.20  },
-  { ateDias: 720, aliquota: 0.175 },
-  { ateDias: Infinity, aliquota: 0.15 }
-];
+// SUAS CHAVES AQUI
+const BRAPI_TOKEN = '4oTQUi6aTneDGqiEkrZwP2';
+const NEWSDATA_API_KEY = 'pub_22e1dd5d6f92460193445476bbdcc';
 
-// Tabela regressiva de IR para Previdência Privada (PGBL/VGBL - regime regressivo)
-const TABELA_IR_PREV_REGRESSIVA = [
-  { ateAnos: 2,  aliquota: 0.35 },
-  { ateAnos: 4,  aliquota: 0.30 },
-  { ateAnos: 6,  aliquota: 0.25 },
-  { ateAnos: 8,  aliquota: 0.20 },
-  { ateAnos: 10, aliquota: 0.15 },
-  { ateAnos: Infinity, aliquota: 0.10 }
-];
-
-const LIMITE_DEDUCAO_PGBL = 0.12; // 12% da renda bruta anual tributável
-
-/* =====================================================================
-   HELPERS DE FORMATAÇÃO E PARSING
-   ===================================================================== */
-const currencyFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-
-function fmtBRL(v){
-  if (v === null || v === undefined || !isFinite(v)) return '—';
-  return currencyFmt.format(v);
-}
-
-function fmtPct(v, decimals = 4){
-  if (v === null || v === undefined || !isFinite(v)) return '—';
-  return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  }).format(v * 100) + '%';
-}
-
-function fmtNum(v, decimals = 2){
-  if (v === null || v === undefined || !isFinite(v)) return '—';
-  return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  }).format(v);
-}
-
-// Aceita tanto vírgula quanto ponto como separador decimal
-function parseNumBR(id){
-  const el = document.getElementById(id);
-  if (!el) return NaN;
-  const raw = el.value;
-  el.classList.remove('invalid');
-  if (raw === undefined || raw === null || raw.toString().trim() === '') return NaN;
-  const cleaned = raw.toString().trim().replace(/\./g, m => {
-    // se houver mais de um ponto ou o padrão parecer milhar, remove; senão mantém como decimal
-    return m;
-  });
-  // Estratégia simples e segura: troca vírgula por ponto (decimal BR), mantém ponto como decimal se já vier assim
-  const normalized = raw.toString().trim().replace(',', '.');
-  const n = parseFloat(normalized);
-  return n;
-}
-
-function markInvalid(...ids){
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('invalid');
-  });
-}
-
-function showResult(containerId, html, isError = false){
-  const el = document.getElementById(containerId);
-  el.innerHTML = html;
-  el.classList.add('show');
-  el.classList.toggle('error', isError);
-}
-
-function showError(containerId, msg, invalidIds = []){
-  markInvalid(...invalidIds);
-  showResult(containerId, `<div class="result-main" style="font-weight:700;font-size:14px;">⚠️ ${msg}</div>
-    <div class="result-note">Verifique se todos os campos numéricos foram preenchidos corretamente.</div>`, true);
-}
-
-function resultItem(label, value, cls=''){
-  return `<div class="result-item"><div class="k">${label}</div><div class="v ${cls}">${value}</div></div>`;
-}
-
-/* =====================================================================
-   NAVEGAÇÃO ENTRE ABAS
-   ===================================================================== */
-let marketLoadedOnce = false;
-let newsLoadedOnce = false;
-
+/* ----- GERENCIAMENTO DE ABAS ----- */
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    
     btn.classList.add('active');
-    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    const tabId = 'tab-' + btn.getAttribute('data-tab');
+    document.getElementById(tabId).classList.add('active');
 
-    // Carrega os dados sob demanda na primeira visita a cada aba
-    if (btn.dataset.tab === 'mercado' && !marketLoadedOnce) {
-      marketLoadedOnce = true;
+    if(btn.getAttribute('data-tab') === 'mercado') {
       loadMarketData();
     }
-    if (btn.dataset.tab === 'noticias' && !newsLoadedOnce) {
-      newsLoadedOnce = true;
+    if(btn.getAttribute('data-tab') === 'noticias') {
       loadNewsData();
     }
   });
 });
 
-/* =====================================================================
-   1. RENDA FIXA — TÍTULO ZERO CUPOM (LTN / NTN-B PRINCIPAL)
-   PU = VN / (1 + i)^(du/252)
-   ===================================================================== */
-function calcZeroCupomPU(){
-  const vn = parseNumBR('zc_vn');
-  const taxaPct = parseNumBR('zc_taxa');
-  const du = parseNumBR('zc_du');
-
-  if (isNaN(vn) || isNaN(taxaPct) || isNaN(du) || vn <= 0 || du <= 0) {
-    return showError('res_zc_pu', 'Preencha Valor Nominal, Taxa e Prazo com valores válidos (maiores que zero).', ['zc_vn','zc_taxa','zc_du']);
+/* ----- FUNÇÕES AUXILIARES DE PARSE E FORMATAÇÃO ----- */
+function parseVol(id) {
+  const el = document.getElementById(id);
+  if(!el) return 0;
+  let val = el.value.replace(/\s/g,'').replace(/\./g,'').replace(',','.');
+  let f = parseFloat(val);
+  if(isNaN(f)) {
+    el.classList.add('invalid');
+    return null;
   }
-  const i = taxaPct / 100;
-  const pu = vn / Math.pow(1 + i, du / DU_ANO);
-  const desconto = vn - pu;
-  const rentPeriodo = (vn / pu) - 1;
+  el.classList.remove('invalid');
+  return f;
+}
 
+function fmtBRL(v) {
+  return 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtPct(v) {
+  return v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
+}
+
+function showResult(id, html, isError=false) {
+  const card = document.getElementById(id);
+  if(!card) return;
+  card.innerHTML = html;
+  card.className = 'result-card show' + (isError ? ' error' : '');
+}
+
+/* ----- LOGICA RENDA FIXA ----- */
+function calcZeroCupomPU() {
+  const vn = parseVol('zc_vn');
+  const taxa = parseVol('zc_taxa');
+  const du = parseVol('zc_du');
+  if(vn===null || taxa===null || du===null) return;
+
+  const i = taxa / 100;
+  const pu = vn / Math.pow(1 + i, du / 252);
   showResult('res_zc_pu', `
     <div class="result-grid">
-      ${resultItem('PU (Preço Unitário)', fmtBRL(pu), 'big')}
-      ${resultItem('Deságio até o vencimento', fmtBRL(desconto))}
-      ${resultItem('Rentabilidade no período', fmtPct(rentPeriodo), 'blue')}
+      <div class="result-item">
+        <div class="k">PU Calculado</div>
+        <div class="v big">${fmtBRL(pu)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Valor Nominal</div>
+        <div class="v">${fmtBRL(vn)}</div>
+      </div>
     </div>
-    <div class="result-note">PU = ${fmtBRL(vn)} ÷ (1 + ${fmtPct(i,2)})^(${du}/252)</div>
+    <div class="result-note">O Preço Unitário (PU) representa o valor presente do título descontado pela taxa over de <b>${fmtPct(taxa)}</b> pelo prazo de <b>${du}</b> dias úteis.</div>
   `);
 }
 
-function calcZeroCupomYTM(){
-  const vn = parseNumBR('zc2_vn');
-  const pu = parseNumBR('zc2_pu');
-  const du = parseNumBR('zc2_du');
+function calcZeroCupomYTM() {
+  const vn = parseVol('zc2_vn');
+  const pu = parseVol('zc2_pu');
+  const du = parseVol('zc2_du');
+  if(vn===null || pu===null || du===null) return;
 
-  if (isNaN(vn) || isNaN(pu) || isNaN(du) || vn <= 0 || pu <= 0 || du <= 0) {
-    return showError('res_zc_ytm', 'Preencha Valor Nominal, PU de mercado e Prazo com valores válidos.', ['zc2_vn','zc2_pu','zc2_du']);
+  if(pu >= vn) {
+    showResult('res_zc_ytm', 'O PU de mercado não pode ser maior ou igual ao Valor Nominal para títulos com ágio/desconto convencional.', true);
+    return;
   }
-  const taxa = Math.pow(vn / pu, DU_ANO / du) - 1;
 
+  const ytm = (Math.pow(vn / pu, 252 / du) - 1) * 100;
   showResult('res_zc_ytm', `
     <div class="result-grid">
-      ${resultItem('Taxa (Yield to Maturity)', fmtPct(taxa), 'big')}
-      ${resultItem('Base', '252 du / ano')}
+      <div class="result-item">
+        <div class="k">Taxa Implícita (YTM)</div>
+        <div class="v big">${fmtPct(ytm)} a.a.</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Desconto do PU</div>
+        <div class="v blue">${fmtPct(((vn-pu)/vn)*100)}</div>
+      </div>
     </div>
-    <div class="result-note">i = (${fmtBRL(vn)} / ${fmtBRL(pu)})^(252/${du}) − 1</div>
   `);
 }
 
-/* =====================================================================
-   2. RENDA FIXA — TÍTULO COM CUPOM SEMESTRAL (NTN-F / NTN-B)
-   PU = Σ CFi / (1+i)^(dui/252)
-   ===================================================================== */
-function calcComCupom(){
-  const vn = parseNumBR('cc_vn');
-  const cupomAnualPct = parseNumBR('cc_cupom');
-  const taxaPct = parseNumBR('cc_taxa');
-  const du1 = parseNumBR('cc_du1');
-  const n = parseNumBR('cc_n');
-  const duEntre = parseNumBR('cc_dus');
-
-  if ([vn, cupomAnualPct, taxaPct, du1, n, duEntre].some(v => isNaN(v)) || vn <= 0 || n <= 0 || du1 <= 0 || duEntre <= 0) {
-    return showError('res_cc', 'Preencha todos os campos com valores numéricos válidos.', ['cc_vn','cc_cupom','cc_taxa','cc_du1','cc_n','cc_dus']);
-  }
-
-  const i = taxaPct / 100;
-  const cupomSemestral = Math.pow(1 + cupomAnualPct / 100, 0.5) - 1; // taxa de cupom convertida para o semestre
-  const valorCupom = vn * cupomSemestral;
-
+function calcComCupom() {
+  const vn = parseVol('cc_vn');
+  const tCupom = parseVol('cc_cupom');
+  const tDesconto = parseVol('cc_taxa');
+  const du1 = parseVol('cc_du1');
+  const n = parseVol('cc_n');
+  const dus = parseVol('cc_dus');
+  if(vn===null || tCupom===null || tDesconto===null || du1===null || n===null || dus===null) return;
+  const iCupom = tCupom / 100;
+  const iDesc = tDesconto / 100;
+  const cValor = vn * (Math.pow(1 + iCupom, 0.5) - 1);
   let pu = 0;
-  let vpCupons = 0;
-  const nInt = Math.round(n);
-  for (let k = 1; k <= nInt; k++) {
-    const duK = du1 + (k - 1) * duEntre;
-    const fluxo = (k === nInt) ? (valorCupom + vn) : valorCupom;
-    const vp = fluxo / Math.pow(1 + i, duK / DU_ANO);
+  let fluxoHtml = '';
+  for(let k=1; k<=n; k++) {
+    const duAtual = du1 + (k - 1) * dus;
+    let valorFluxo = cValor;
+    let descritivo = `Cupom ${k}`;
+    if(k === n) {
+      valorFluxo += vn;
+      descritivo = `Cupom Final + Principal`;
+    }
+    const vp = valorFluxo / Math.pow(1 + iDesc, duAtual / 252);
     pu += vp;
-    vpCupons += (k === nInt) ? (valorCupom / Math.pow(1 + i, duK / DU_ANO)) : vp;
+    fluxoHtml += `<div>• t=${duAtual} DU: VP de ${descritivo} = ${fmtBRL(vp)}</div>`;
   }
-  const vpPrincipal = pu - vpCupons;
 
   showResult('res_cc', `
     <div class="result-grid">
-      ${resultItem('PU (Preço Unitário)', fmtBRL(pu), 'big')}
-      ${resultItem('Cupom semestral', fmtBRL(valorCupom))}
-      ${resultItem('Taxa de cupom (semestral)', fmtPct(cupomSemestral))}
-      ${resultItem('VP dos cupons', fmtBRL(vpCupons), 'blue')}
-      ${resultItem('VP do principal', fmtBRL(vpPrincipal), 'blue')}
+      <div class="result-item">
+        <div class="k">PU com Cupom</div>
+        <div class="v big">${fmtBRL(pu)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Valor do Cupom Semestral</div>
+        <div class="v blue">${fmtBRL(cValor)}</div>
+      </div>
     </div>
-    <div class="result-note">Fluxo de ${nInt} pagamento(s), o 1º em ${du1} du e demais a cada ${duEntre} du, descontados à taxa de ${fmtPct(i,2)} a.a. (base 252).</div>
+    <div class="result-note" style="font-size:11.5px; font-family:var(--mono); line-height:1.4; max-height:100px; overflow-y:auto; margin-top:12px;">
+      ${fluxoHtml}
+    </div>
   `);
 }
 
-/* =====================================================================
-   3. EQUIVALÊNCIA DE TAXAS (252 ⇄ 360/365)
-   ===================================================================== */
-function convertRate(taxa, baseOrigem, baseDestino){
-  const iDia = Math.pow(1 + taxa, 1 / baseOrigem) - 1;
-  return Math.pow(1 + iDia, baseDestino) - 1;
-}
+function calcEquivalencia() {
+  const taxa = parseVol('eq_taxa');
+  const bOrigem = parseInt(document.getElementById('eq_origem').value);
+  const bDestino = parseInt(document.getElementById('eq_destino').value);
+  if(taxa===null) return;
 
-function calcEquivalencia(){
-  const taxaPct = parseNumBR('eq_taxa');
-  const origem = parseInt(document.getElementById('eq_origem').value, 10);
-  const destino = parseInt(document.getElementById('eq_destino').value, 10);
-
-  if (isNaN(taxaPct)) {
-    return showError('res_eq', 'Informe uma taxa válida.', ['eq_taxa']);
+  if(bOrigem === bDestino) {
+    showResult('res_eq', 'As bases de origem e destino são iguais.', true);
+    return;
   }
-  const i = taxaPct / 100;
 
-  const composta = convertRate(i, origem, destino);
-  const linear = i * (destino / origem); // proporcional simples, referência complementar
-
+  const iOrigem = taxa / 100;
+  const iDestino = (Math.pow(1 + iOrigem, bDestino / bOrigem) - 1) * 100;
   showResult('res_eq', `
     <div class="result-grid">
-      ${resultItem(`Equivalente composta (base ${destino})`, fmtPct(composta), 'big')}
-      ${resultItem(`Proporcional linear (base ${destino})`, fmtPct(linear), 'blue')}
-      ${resultItem('Taxa diária efetiva', fmtPct(Math.pow(1+i,1/origem)-1, 6))}
+      <div class="result-item">
+        <div class="k">Taxa Equivalente</div>
+        <div class="v big">${fmtPct(iDestino)} a.a.</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Conversão</div>
+        <div class="v">${bOrigem}D → ${bDestino}D</div>
+      </div>
     </div>
-    <div class="result-note">Conversão composta (padrão de mercado): i_dia = (1+i)^(1/${origem}) − 1 → equivalente = (1+i_dia)^${destino} − 1. A coluna "linear" traz apenas a proporção simples para referência.</div>
   `);
 }
 
-/* =====================================================================
-   4. GROSS-UP DE IR (LCA/LCI isentas vs CDB tributado)
-   ===================================================================== */
-function aliquotaIR_RF(dias){
-  for (const faixa of TABELA_IR_RF) {
-    if (dias <= faixa.ateDias) return faixa.aliquota;
-  }
-  return 0.15;
-}
+function calcGrossUp() {
+  const tIsenta = parseVol('gu_isenta');
+  const tCdb = parseVol('gu_cdb');
+  const dias = parseVol('gu_dias');
+  if(tIsenta===null || dias===null) return;
+  let ir = 0.225;
+  if(dias > 720) ir = 0.15;
+  else if(dias > 360) ir = 0.175;
+  else if(dias > 180) ir = 0.20;
 
-function calcGrossUp(){
-  const isentaPct = parseNumBR('gu_isenta');
-  const cdbPct = parseNumBR('gu_cdb'); // opcional
-  const dias = parseNumBR('gu_dias');
-
-  if (isNaN(isentaPct) || isNaN(dias) || dias <= 0) {
-    return showError('res_gu', 'Informe a taxa isenta (LCA/LCI) e o prazo em dias corridos.', ['gu_isenta','gu_dias']);
-  }
-  const aliquota = aliquotaIR_RF(dias);
-  const isenta = isentaPct / 100;
-  const brutoEquivalente = isenta / (1 - aliquota);
-
-  let extra = '';
-  if (!isNaN(cdbPct)) {
-    const cdb = cdbPct / 100;
-    const liquidoCDB = cdb * (1 - aliquota);
-    const melhor = liquidoCDB > isenta ? 'CDB' : (liquidoCDB < isenta ? 'LCA/LCI' : 'Empate técnico');
-    extra = `
-      ${resultItem('Taxa líquida do CDB informado', fmtPct(liquidoCDB), 'blue')}
-      ${resultItem('Melhor opção', melhor, 'big')}
-    `;
+  const tBrutaEquiv = (tIsenta / 100) / (1 - ir) * 100;
+  let comparativoHtml = '';
+  if(tCdb !== null && !isNaN(tCdb)) {
+    const diferenca = tCdb - tBrutaEquiv;
+    if(diferenca > 0) {
+      comparativoHtml = `<div class="result-note" style="color:var(--blue)">O CDB informado de <b>${fmtPct(tCdb)}</b> supera a taxa equivalente do isento em +${fmtPct(diferenca)}.</div>`;
+    } else if(diferenca < 0) {
+      comparativoHtml = `<div class="result-note" style="color:var(--green)">A LCA/LCI é vantajosa. O CDB precisaria render mais do que <b>${fmtPct(tBrutaEquiv)}</b> (rendeu ${fmtPct(tCdb)}).</div>`;
+    } else {
+      comparativoHtml = `<div class="result-note">Ambas as rentabilidades são perfeitamente equivalentes.</div>`;
+    }
   }
 
   showResult('res_gu', `
     <div class="result-grid">
-      ${resultItem('Alíquota de IR aplicável', fmtPct(aliquota, 1))}
-      ${resultItem('Taxa bruta equivalente (CDB)', fmtPct(brutoEquivalente), 'big')}
-      ${extra}
+      <div class="result-item">
+        <div class="k">Taxa Bruta Equivalente</div>
+        <div class="v big">${fmtPct(tBrutaEquiv)} a.a.</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Alíquota IR Aplicada</div>
+        <div class="v">${fmtPct(ir * 100)}</div>
+      </div>
     </div>
-    <div class="result-note">Para que um CDB tributado renda o mesmo líquido que a LCA/LCI isenta de ${fmtPct(isenta)}, ele precisa pagar pelo menos ${fmtPct(brutoEquivalente)} bruto ao ano, considerando IR de ${fmtPct(aliquota,1)} para prazo de ${dias} dias (tabela regressiva).</div>
+    ${comparativoHtml}
   `);
 }
 
-/* =====================================================================
-   5. RENDA VARIÁVEL — DIVIDEND YIELD & GORDON GROWTH
-   P0 = D1 / (r - g)
-   ===================================================================== */
-function calcGordon(){
-  const div = parseNumBR('gg_div');
-  const preco = parseNumBR('gg_preco');
-  const gPct = parseNumBR('gg_g');
-  const rPct = parseNumBR('gg_r');
-
-  if ([div, preco, gPct, rPct].some(v => isNaN(v)) || preco <= 0) {
-    return showError('res_gg', 'Preencha dividendo, preço, crescimento e taxa de desconto.', ['gg_div','gg_preco','gg_g','gg_r']);
-  }
-  const g = gPct / 100;
-  const r = rPct / 100;
-
-  if (r <= g) {
-    return showError('res_gg', 'A taxa de desconto (r) precisa ser maior que o crescimento (g) para o modelo de Gordon ser válido.', ['gg_r','gg_g']);
+/* ----- LOGICA RENDA VARIÁVEL ----- */
+function calcGordon() {
+  const div = parseVol('gg_div');
+  const preco = parseVol('gg_preco');
+  const g = parseVol('gg_g');
+  const r = parseVol('gg_r');
+  if(div===null || preco===null || g===null || r===null) return;
+  const rPct = r / 100;
+  const gPct = g / 100;
+  if(rPct <= gPct) {
+    showResult('res_gg', 'A taxa de desconto (r) deve ser estritamente maior que o crescimento esperado (g).', true);
+    return;
   }
 
-  const dy = div / preco;
-  const d1 = div * (1 + g);
-  const precoJusto = d1 / (r - g);
-  const upside = (precoJusto - preco) / preco;
-
+  const divFuturo = div * (1 + gPct);
+  const precoJusto = divFuturo / (rPct - gPct);
+  const dy = (div / preco) * 100;
+  const upside = ((precoJusto / preco) - 1) * 100;
   showResult('res_gg', `
     <div class="result-grid">
-      ${resultItem('Dividend Yield atual', fmtPct(dy))}
-      ${resultItem('Preço justo (Gordon)', fmtBRL(precoJusto), 'big')}
-      ${resultItem('Upside / Downside', fmtPct(upside), upside >= 0 ? 'blue' : '')}
+      <div class="result-item">
+        <div class="k">Preço Justo (Gordon)</div>
+        <div class="v big ${precoJusto > preco ? 'big' : 'blue'}">${fmtBRL(precoJusto)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Dividend Yield Atual</div>
+        <div class="v">${fmtPct(dy)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Margem de Segurança / Potencial</div>
+        <div class="v ${upside >= 0 ? 'big' : 'down'}" style="color: ${upside >= 0 ? 'var(--green)' : 'var(--danger)'}">${fmtPct(upside)}</div>
+      </div>
     </div>
-    <div class="result-note">P₀ = D₁ / (r − g) = ${fmtBRL(d1)} / (${fmtPct(r)} − ${fmtPct(g)}). DY = Dividendo ÷ Preço atual.</div>
   `);
 }
 
-/* =====================================================================
-   6. RENDA VARIÁVEL — MARGENS & BREAK-EVEN
-   ===================================================================== */
-function calcMargens(){
-  const receita = parseNumBR('bk_receita');
-  const cmv = parseNumBR('bk_cmv');
-  const lucro = parseNumBR('bk_lucro');
-  const fixos = parseNumBR('bk_fixos');
-  const preco = parseNumBR('bk_preco');
-  const custoVar = parseNumBR('bk_custovar');
+function calcMargens() {
+  const rec = parseVol('bk_receita');
+  const cmv = parseVol('bk_cmv');
+  const luc = parseVol('bk_lucro');
+  const fixos = parseVol('bk_fixos');
+  const preco = parseVol('bk_preco');
+  const cVar = parseVol('bk_custovar');
 
-  if ([receita, cmv, lucro, fixos, preco, custoVar].some(v => isNaN(v))) {
-    return showError('res_bk', 'Preencha todos os campos com valores numéricos.', ['bk_receita','bk_cmv','bk_lucro','bk_fixos','bk_preco','bk_custovar']);
-  }
-  if (receita <= 0) {
-    return showError('res_bk', 'A receita deve ser maior que zero.', ['bk_receita']);
-  }
-  if (preco <= custoVar) {
-    return showError('res_bk', 'O preço de venda unitário deve ser maior que o custo variável unitário.', ['bk_preco','bk_custovar']);
+  if(rec===null || cmv===null || luc===null || fixos===null || preco===null || cVar===null) return;
+  const mBruta = ((rec - cmv) / rec) * 100;
+  const mLiquida = (luc / rec) * 100;
+  if(preco <= cVar) {
+    showResult('res_bk', 'O preço de venda unitário precisa superar o custo variável unitário.', true);
+    return;
   }
 
-  const margemBruta = (receita - cmv) / receita;
-  const margemLiquida = lucro / receita;
-  const mcUnit = preco - custoVar;
-  const mcPct = mcUnit / preco;
-  const beUnidades = fixos / mcUnit;
-  const beReais = fixos / mcPct;
+  const margemContrib = preco - cVar;
+  const beUnidades = Math.ceil(fixos / margemContrib);
+  const beFinanceiro = beUnidades * preco;
 
   showResult('res_bk', `
     <div class="result-grid">
-      ${resultItem('Margem bruta', fmtPct(margemBruta, 2))}
-      ${resultItem('Margem líquida', fmtPct(margemLiquida, 2))}
-      ${resultItem('Margem de contribuição', fmtPct(mcPct, 2), 'blue')}
-      ${resultItem('Break-even (unidades)', fmtNum(beUnidades, 1) + ' un.', 'big')}
-      ${resultItem('Break-even (R$)', fmtBRL(beReais), 'big')}
-    </div>
-    <div class="result-note">BE (un) = Custos Fixos ÷ Margem de Contribuição unitária. BE (R$) = Custos Fixos ÷ Margem de Contribuição %.</div>
-  `);
-}
-
-/* =====================================================================
-   SIMULADOR DINÂMICO DE LONGO PRAZO
-   Projeção mensal: aportes + valorização do ativo + dividendos com
-   reinvestimento parcial (percentual definido pelo usuário via slider).
-   ===================================================================== */
-
-// Sincronização slider <-> campo numérico do % de reinvestimento
-function syncReinvestFromSlider(){
-  const slider = document.getElementById('sim_reinvest_slider');
-  document.getElementById('sim_reinvest_num').value = slider.value;
-}
-function syncReinvestFromNumber(){
-  let v = parseNumBR('sim_reinvest_num');
-  if (isNaN(v)) return;
-  v = Math.min(100, Math.max(0, v));
-  document.getElementById('sim_reinvest_slider').value = v;
-}
-
-let simChartInstance = null;
-
-function calcSimuladorLongoPrazo(){
-  const inicial = parseNumBR('sim_inicial');
-  const aporte = parseNumBR('sim_aporte');
-  const anos = parseNumBR('sim_anos');
-  const valorizacaoPct = parseNumBR('sim_valorizacao');
-  const dyPct = parseNumBR('sim_dy');
-  let reinvestPct = parseNumBR('sim_reinvest_num');
-
-  if ([inicial, aporte, anos, valorizacaoPct, dyPct, reinvestPct].some(v => isNaN(v)) || inicial < 0 || aporte < 0 || anos <= 0) {
-    return showError('res_sim', 'Preencha valor inicial, aporte mensal, prazo, valorização, DY e % de reinvestimento com valores válidos.',
-      ['sim_inicial','sim_aporte','sim_anos','sim_valorizacao','sim_dy','sim_reinvest_num']);
-  }
-  reinvestPct = Math.min(100, Math.max(0, reinvestPct));
-
-  const taxaValorMensal = Math.pow(1 + valorizacaoPct / 100, 1 / 12) - 1;
-  const dyMensal = Math.pow(1 + dyPct / 100, 1 / 12) - 1;
-  const mesesTotal = Math.round(anos * 12);
-
-  let saldo = inicial;
-  let totalInvestidoBolso = inicial;   // aportes + valor inicial (dinheiro do próprio bolso)
-  let totalDividendosGerados = 0;
-  let totalDividendosReinvestidos = 0;
-  let totalRendaPassivaSacada = 0;     // dividendos NÃO reinvestidos, acumulados
-
-  // Séries para o gráfico (1 ponto por ano + ponto inicial)
-  const labels = ['Início'];
-  const seriePatrimonio = [saldo];
-  const serieInvestido = [totalInvestidoBolso];
-  const serieSacado = [totalRendaPassivaSacada];
-
-  for (let m = 1; m <= mesesTotal; m++) {
-    // 1) aporte mensal entra no saldo
-    saldo += aporte;
-    totalInvestidoBolso += aporte;
-
-    // 2) valorização do ativo no mês
-    const valorizacaoMes = saldo * taxaValorMensal;
-    saldo += valorizacaoMes;
-
-    // 3) dividendos gerados no mês, com base no saldo já valorizado
-    const dividendosMes = saldo * dyMensal;
-    totalDividendosGerados += dividendosMes;
-
-    // 4) split conforme % de reinvestimento definido pelo usuário
-    const reinvestido = dividendosMes * (reinvestPct / 100);
-    const sacado = dividendosMes - reinvestido;
-
-    totalDividendosReinvestidos += reinvestido;
-    totalRendaPassivaSacada += sacado;
-
-    // 5) parte reinvestida soma ao saldo principal -> sofre juros compostos no mês seguinte
-    saldo += reinvestido;
-
-    if (m % 12 === 0) {
-      labels.push('Ano ' + (m / 12));
-      seriePatrimonio.push(saldo);
-      serieInvestido.push(totalInvestidoBolso);
-      serieSacado.push(totalRendaPassivaSacada);
-    }
-  }
-  // garante o último ponto se o prazo não for múltiplo exato de 12 meses
-  if (mesesTotal % 12 !== 0) {
-    labels.push('Fim (' + (mesesTotal / 12).toFixed(1) + ' anos)');
-    seriePatrimonio.push(saldo);
-    serieInvestido.push(totalInvestidoBolso);
-    serieSacado.push(totalRendaPassivaSacada);
-  }
-
-  const patrimonioFinal = saldo;
-  const lucroValorizacaoJuros = patrimonioFinal - totalInvestidoBolso;
-
-  showResult('res_sim', `
-    <div class="result-grid">
-      ${resultItem('Patrimônio Final Acumulado', fmtBRL(patrimonioFinal), 'big')}
-      ${resultItem('Total Investido do Próprio Bolso', fmtBRL(totalInvestidoBolso))}
-      ${resultItem('Lucro por Valorização/Juros', fmtBRL(lucroValorizacaoJuros), 'blue')}
-      ${resultItem('Total de Renda Passiva Sacada', fmtBRL(totalRendaPassivaSacada), 'big')}
-    </div>
-    <div class="result-note">
-      Dividendos totais gerados no período: ${fmtBRL(totalDividendosGerados)} — dos quais
-      ${fmtBRL(totalDividendosReinvestidos)} foram reinvestidos (${fmtPct(reinvestPct/100,1)}) e
-      ${fmtBRL(totalRendaPassivaSacada)} foram sacados como renda passiva (${fmtPct(1-reinvestPct/100,1)}).
-      O patrimônio final soma aportes, valorização do ativo e dividendos reinvestidos; a renda sacada é dinheiro
-      que já saiu do bolso do cliente ao longo do caminho e não sofre mais o efeito dos juros compostos.
-    </div>
-    <div class="sim-chart-wrap"><canvas id="sim_chart_canvas"></canvas></div>
-    <div class="sim-legend">
-      <span><i class="swatch" style="background:#00e676;"></i> Patrimônio Acumulado</span>
-      <span><i class="swatch" style="background:#3d8bfd;"></i> Total Investido (aportes)</span>
-      <span><i class="swatch" style="background:#ffb74d;border-top:2px dashed #ffb74d;height:0;"></i> Renda Passiva Sacada (acumulada)</span>
+      <div class="result-item">
+        <div class="k">Margem Bruta</div>
+        <div class="v">${fmtPct(mBruta)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Margem Líquida</div>
+        <div class="v blue">${fmtPct(mLiquida)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Break-Even (Qtd)</div>
+        <div class="v big">${beUnidades.toLocaleString('pt-BR')} un</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Faturamento de Equilíbrio</div>
+        <div class="v">${fmtBRL(beFinanceiro)}</div>
+      </div>
     </div>
   `);
-
-  drawSimChart(labels, seriePatrimonio, serieInvestido, serieSacado);
 }
 
-function drawSimChart(labels, patrimonio, investido, sacado){
-  const canvas = document.getElementById('sim_chart_canvas');
-  if (!canvas || typeof Chart === 'undefined') return;
-  if (simChartInstance) simChartInstance.destroy();
+/* ----- LOGICA PREVIDÊNCIA ----- */
+function calcPGBL() {
+  const renda = parseVol('pg_renda');
+  const valor = parseVol('pg_valor');
+  const aliq = parseFloat(document.getElementById('pg_aliquota').value);
+  if(renda===null || valor===null) return;
 
-  simChartInstance = new Chart(canvas.getContext('2d'), {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {
-          label: 'Patrimônio Acumulado',
-          data: patrimonio,
-          borderColor: '#00e676',
-          backgroundColor: 'rgba(0,230,118,0.08)',
-          borderWidth: 2.5,
-          pointRadius: 0,
-          tension: 0.3,
-          fill: true
-        },
-        {
-          label: 'Total Investido (aportes)',
-          data: investido,
-          borderColor: '#3d8bfd',
-          backgroundColor: 'transparent',
-          borderWidth: 2,
-          pointRadius: 0,
-          tension: 0.3,
-          fill: false
-        },
-        {
-          label: 'Renda Passiva Sacada (acumulada)',
-          data: sacado,
-          borderColor: '#ffb74d',
-          backgroundColor: 'transparent',
-          borderWidth: 2,
-          borderDash: [6, 4],
-          pointRadius: 0,
-          tension: 0.3,
-          fill: false
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}`
-          }
-        }
-      },
-      scales: {
-        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b949e', font: { size: 10 } } },
-        y: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          ticks: {
-            color: '#8b949e',
-            font: { size: 10 },
-            callback: (v) => new Intl.NumberFormat('pt-BR', { notation: 'compact', compactDisplay: 'short' }).format(v)
-          }
-        }
-      }
-    }
-  });
-}
-
-/* =====================================================================
-   7. PREVIDÊNCIA — PGBL vs VGBL
-   ===================================================================== */
-function calcPGBL(){
-  const renda = parseNumBR('pg_renda');
-  const valor = parseNumBR('pg_valor');
-  const aliquota = parseFloat(document.getElementById('pg_aliquota').value);
-
-  if (isNaN(renda) || isNaN(valor) || renda <= 0 || valor <= 0) {
-    return showError('res_pg', 'Informe a renda bruta anual e o valor a investir.', ['pg_renda','pg_valor']);
-  }
-
-  const limite = renda * LIMITE_DEDUCAO_PGBL;
-  const baseDedutivel = Math.min(valor, limite);
-  const excedente = Math.max(0, valor - limite);
-  const beneficio = baseDedutivel * aliquota;
-
-  let nota = `O valor dedutível é limitado a 12% da renda bruta tributável (${fmtBRL(limite)}).`;
-  if (excedente > 0) {
-    nota += ` O excedente de ${fmtBRL(excedente)} não gera dedução no PGBL — recomenda-se direcioná-lo ao VGBL.`;
-  }
+  const tetoDeducao = renda * 0.12;
+  const valorDedutivel = Math.min(valor, tetoDeducao);
+  const beneficioFiscal = valorDedutivel * aliq;
 
   showResult('res_pg', `
     <div class="result-grid">
-      ${resultItem('Limite dedutível (12% da renda)', fmtBRL(limite))}
-      ${resultItem('Valor efetivamente dedutível', fmtBRL(baseDedutivel), 'blue')}
-      ${resultItem('Economia fiscal estimada (PGBL)', fmtBRL(beneficio), 'big')}
-      ${excedente > 0 ? resultItem('Excedente sem dedução → sugerir VGBL', fmtBRL(excedente)) : ''}
+      <div class="result-item">
+        <div class="k">Benefício Fiscal Anual</div>
+        <div class="v big">${fmtBRL(beneficioFiscal)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Teto Recomendado (12%)</div>
+        <div class="v blue">${fmtBRL(tetoDeducao)}</div>
+      </div>
     </div>
-    <div class="result-note">${nota} Benefício = valor dedutível × alíquota marginal informada (${fmtPct(aliquota,1)}).</div>
+    <div class="result-note">O valor diferido de <b>${fmtBRL(beneficioFiscal)}</b> deixa de ser pago em imposto de renda agora se o cliente realizar a declaração no modelo completo. Lembrando que no resgate, o PGBL cobra imposto sobre o <b>total acumulado</b>.</div>
   `);
 }
 
-/* =====================================================================
-   8. PREVIDÊNCIA — COMPARADOR PROGRESSIVA vs REGRESSIVA
-   ===================================================================== */
-function aliquotaRegressivaPrev(anos){
-  for (const faixa of TABELA_IR_PREV_REGRESSIVA) {
-    if (anos <= faixa.ateAnos) return faixa.aliquota;
-  }
-  return 0.10;
-}
+function calcTabelas() {
+  const anos = parseVol('tb_anos');
+  const aliqMarginal = parseFloat(document.getElementById('tb_marginal').value);
+  if(anos===null) return;
 
-function calcTabelas(){
-  const anos = parseNumBR('tb_anos');
-  const marginal = parseFloat(document.getElementById('tb_marginal').value);
-
-  if (isNaN(anos) || anos < 0) {
-    return showError('res_tb', 'Informe o tempo de acumulação estimado em anos.', ['tb_anos']);
-  }
-
-  const regressiva = aliquotaRegressivaPrev(anos);
-  const diferenca = regressiva - marginal;
-  let sugestao;
-  if (Math.abs(diferenca) < 0.0001) {
-    sugestao = 'Empate técnico entre as tabelas';
-  } else if (regressiva < marginal) {
-    sugestao = 'Tabela Regressiva';
-  } else {
-    sugestao = 'Tabela Progressiva';
-  }
-
+  let reg = 0.35;
+  if(anos >= 10) reg = 0.10;
+  else if(anos >= 8) reg = 0.15;
+  else if(anos >= 6) reg = 0.20;
+  else if(anos >= 4) reg = 0.25;
+  else if(anos >= 2) reg = 0.30;
+  const recomendacao = reg < aliqMarginal ? 'REGRESSIVA' : 'PROGRESSIVA';
   showResult('res_tb', `
     <div class="result-grid">
-      ${resultItem('Alíquota Regressiva (pelo prazo)', fmtPct(regressiva, 1))}
-      ${resultItem('Alíquota Progressiva (informada)', fmtPct(marginal, 1))}
-      ${resultItem('Sugestão para o cliente', sugestao, 'big')}
+      <div class="result-item">
+        <div class="k">Alíquota Regressiva</div>
+        <div class="v big">${fmtPct(reg*100)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Alíquota Marginal Alvo</div>
+        <div class="v blue">${fmtPct(aliqMarginal*100)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Sugestão Técnica</div>
+        <div class="v" style="color:var(--green)">Tabela ${recomendacao}</div>
+      </div>
     </div>
-    <div class="result-note">Regressiva: quanto maior o prazo de acumulação, menor a alíquota (35% → 10%, mínimo de 10 anos p/ menor faixa). Progressiva: segue a tabela do IRPF vigente no resgate/recebimento. Comparação simplificada — considere também liquidez e planejamento sucessório.</div>
   `);
 }
 
-/* =====================================================================
-   9. MERCADO EM TEMPO REAL
-   Fonte: HG Brasil Finance API (https://api.hgbrasil.com/finance)
-   Documentação: https://hgbrasil.com/docs/finance/
-   ===================================================================== */
-
-// >>> Insira aqui sua chave gratuita gerada em https://hgbrasil.com/console <<<
-const HG_API_KEY = 'SUA_CHAVE_AQUI';
-
-// Endpoint principal: índices (Ibovespa / IFIX) + câmbio (USD/EUR)
-const HG_FINANCE_URL = `https://api.hgbrasil.com/finance?key=${HG_API_KEY}&format=json-cors`;
-// Endpoint de ações individuais (as 5 mais negociadas da B3)
-const HG_STOCKS_SYMBOLS = ['PETR4', 'VALE3', 'ITUB4', 'BBDC4', 'MGLU3'];
-const HG_STOCKS_URL = `https://api.hgbrasil.com/finance/stock_price?key=${HG_API_KEY}&symbol=${HG_STOCKS_SYMBOLS.join(',')}&format=json-cors`;
-
-// Lista de ativos exibidos no dashboard (índices + câmbio + ações)
-const MARKET_ASSETS = [
-  { id: 'IBOVESPA', label: 'Ibovespa', full: 'Índice Bovespa (^BVSP)', type: 'index', unit: 'pts' },
-  { id: 'IFIX',     label: 'IFIX',     full: 'Índice de Fundos Imobiliários', type: 'index', unit: 'pts' },
-  { id: 'USD',      label: 'Dólar',    full: 'USD / BRL', type: 'currency', unit: 'R$' },
-  { id: 'EUR',      label: 'Euro',     full: 'EUR / BRL', type: 'currency', unit: 'R$' },
-  { id: 'PETR4',    label: 'PETR4',    full: 'Petrobras PN', type: 'stock', unit: 'R$' },
-  { id: 'VALE3',    label: 'VALE3',    full: 'Vale ON', type: 'stock', unit: 'R$' },
-  { id: 'ITUB4',    label: 'ITUB4',    full: 'Itaú Unibanco PN', type: 'stock', unit: 'R$' },
-  { id: 'BBDC4',    label: 'BBDC4',    full: 'Bradesco PN', type: 'stock', unit: 'R$' },
-  { id: 'MGLU3',    label: 'MGLU3',    full: 'Magazine Luiza ON', type: 'stock', unit: 'R$' }
-];
-
-// Dados de demonstração (usados apenas se a API não responder / sem chave configurada)
-const MARKET_DEMO_DATA = {
-  IBOVESPA: { price: 138452.10, change: 0.62 },
-  IFIX:     { price: 3312.87,   change: -0.18 },
-  USD:      { price: 5.42,      change: 0.31 },
-  EUR:      { price: 5.87,      change: -0.09 },
-  PETR4:    { price: 38.21,     change: -0.87 },
-  VALE3:    { price: 61.04,     change: 1.12 },
-  ITUB4:    { price: 34.55,     change: 0.44 },
-  BBDC4:    { price: 14.28,     change: -0.35 },
-  MGLU3:    { price: 8.92,      change: 2.65 }
-};
-
-const assetCharts = {}; // guarda instâncias Chart.js para poder destruir/recriar ao atualizar
-
-function setMarketStatus(state, text){
-  const dot = document.getElementById('market_dot');
-  const label = document.getElementById('market_status_text');
-  dot.className = 'dot ' + (state === 'live' ? 'live' : state === 'error' ? 'stale' : '');
-  label.textContent = text;
+/* ----- FETCH DIRETO ATUALIZADO -----
+   ATENÇÃO: Removido o cache-buster (_=timestamp) pois a Brapi
+   retornava ERRO 400 (Bad Request) ao receber parâmetros desconhecidos.
+*/
+async function fetchDireto(targetUrl) {
+  const res = await fetch(targetUrl);
+  if (!res.ok) throw new Error('Falha HTTP: ' + res.status);
+  return res.json();
 }
 
-function renderMarketSkeleton(){
-  const grid = document.getElementById('market_grid');
-  grid.innerHTML = MARKET_ASSETS.map(a => `
-    <div class="asset-card skeleton" id="card_${a.id}">Carregando ${a.label}…</div>
-  `).join('');
-}
-
-async function loadMarketData(){
-  const btn = document.getElementById('btn_refresh_market');
-  btn.classList.add('spinning');
-  setMarketStatus('loading', 'Atualizando cotações…');
-  renderMarketSkeleton();
-
-  let quotes = {};
-  let usedDemo = false;
-
+/* ----- LOGICA WIDGET IBOVESPA GLOBAL ----- */
+async function loadGlobalIbov() {
+  const dataContainer = document.getElementById('global-ibov-data');
+  if(!dataContainer) return;
   try {
-    if (!HG_API_KEY || HG_API_KEY === 'SUA_CHAVE_AQUI') {
-      throw new Error('Chave da HG Brasil não configurada.');
+      const url = `https://brapi.dev/api/quote/^BVSP?token=${BRAPI_TOKEN}`;
+      const json = await fetchDireto(url);
+      if(json.results && json.results[0]){
+          const bova = json.results[0];
+          const isUp = bova.regularMarketChangePercent >= 0;
+          const color = isUp ? 'var(--green)' : 'var(--danger)';
+          dataContainer.innerHTML = `
+              <span style="font-weight: 800; color: var(--text); font-family: var(--mono);">${bova.regularMarketPrice.toLocaleString('pt-BR', {minimumFractionDigits: 2})} pts</span>
+              <span style="color: ${color}; font-weight: bold; margin-left: 8px;">${isUp ? '▲' : '▼'} ${Math.abs(bova.regularMarketChangePercent).toFixed(2)}%</span>
+          `;
+      }
+  } catch(e) {
+      dataContainer.innerHTML = '<span style="color: var(--danger);">Indisponível no momento</span>';
+  }
+}
+
+/* ----- LOGICA SIMULADOR DINAMICO ----- */
+function syncReinvestFromSlider() {
+  document.getElementById('sim_reinvest_num').value = document.getElementById('sim_reinvest_slider').value;
+}
+function syncReinvestFromNumber() {
+  let v = parseFloat(document.getElementById('sim_reinvest_num').value);
+  if(!isNaN(v) && v>=0 && v<=100) {
+    document.getElementById('sim_reinvest_slider').value = v;
+  }
+}
+
+/* ----- MODO AUTOMÁTICO/MANUAL DO SIMULADOR ----- */
+function setModoSimulador(modo) {
+  modoSimulador = modo;
+  const btnAuto = document.getElementById('btn_modo_auto');
+  const btnManual = document.getElementById('btn_modo_manual');
+  const fieldTicker = document.getElementById('field_sim_ticker');
+  const inputVal = document.getElementById('sim_valorizacao');
+  const inputDy = document.getElementById('sim_dy');
+  if (modo === 'auto') {
+    btnAuto.style.background = 'var(--green-dim)';
+    btnAuto.style.color = 'var(--green)';
+    btnAuto.style.borderColor = 'rgba(0,230,118,0.5)';
+    btnManual.style.background = 'transparent';
+    btnManual.style.color = 'var(--blue)';
+    fieldTicker.style.display = 'block';
+    inputVal.readOnly = true;
+    inputDy.readOnly = true;
+    inputVal.style.opacity = '0.7';
+    inputDy.style.opacity = '0.7';
+  } else {
+    btnManual.style.background = 'var(--blue-dim)';
+    btnManual.style.color = 'var(--blue)';
+    btnAuto.style.background = 'transparent';
+    btnAuto.style.color = 'var(--green)';
+    fieldTicker.style.display = 'none';
+    inputVal.readOnly = false;
+    inputDy.readOnly = false;
+    inputVal.style.opacity = '1';
+    inputDy.style.opacity = '1';
+    document.getElementById('sim_auto_status').innerText = '';
+  }
+}
+
+/* FUNÇÕES DE PESQUISA INTELIGENTE (BRAPI) E RENDA FIXA */
+async function debounceSearchAsset() {
+    clearTimeout(simSearchTimeout);
+    const query = document.getElementById('sim_search_input').value.trim().toUpperCase();
+    const resultsDiv = document.getElementById('sim_search_results');
+    
+    if (query.length < 2) {
+        resultsDiv.style.display = 'none';
+        return;
     }
 
-    const [generalRes, stocksRes] = await Promise.all([
-      fetch(HG_FINANCE_URL),
-      fetch(HG_STOCKS_URL)
-    ]);
-    if (!generalRes.ok || !stocksRes.ok) throw new Error('Falha na resposta da API.');
+    simSearchTimeout = setTimeout(async () => {
+        try {
+            resultsDiv.style.display = 'block';
+            resultsDiv.innerHTML = '<div style="padding: 10px; color: var(--muted);">Buscando na B3...</div>';
+            
+            const url = `https://brapi.dev/api/quote/list?search=${query}&token=${BRAPI_TOKEN}`;
+            const res = await fetchDireto(url);
+            const stocks = res.stocks || [];
 
-    const generalData = await generalRes.json();
-    const stocksData = await stocksRes.json();
+            if (stocks.length === 0) {
+                resultsDiv.innerHTML = '<div style="padding: 10px; color: var(--muted);">Ativo não encontrado.</div>';
+                return;
+            }
 
-    const stocksResults = generalData.results && generalData.results.stocks ? generalData.results.stocks : {};
-    const currenciesResults = generalData.results && generalData.results.currencies ? generalData.results.currencies : {};
+            resultsDiv.innerHTML = stocks.slice(0, 7).map(stock => `
+                <div style="padding: 12px 10px; cursor: pointer; border-bottom: 1px solid var(--glass-border); color: var(--text);" 
+                     onclick="selectAssetSim('${stock.stock}')" 
+                     onmouseover="this.style.background='var(--glass)'" 
+                     onmouseout="this.style.background='transparent'">
+                    <strong style="color:var(--blue);">${stock.stock}</strong> - ${stock.name}
+                </div>
+            `).join('');
+        } catch (err) {
+            resultsDiv.innerHTML = '<div style="padding: 10px; color: var(--danger);">Erro na busca.</div>';
+        }
+    }, 500);
+}
 
-    quotes.IBOVESPA = stocksResults.IBOVESPA
-      ? { price: stocksResults.IBOVESPA.points, change: stocksResults.IBOVESPA.variation }
-      : null;
-    quotes.IFIX = stocksResults.IFIX
-      ? { price: stocksResults.IFIX.points, change: stocksResults.IFIX.variation }
-      : null;
-    quotes.USD = currenciesResults.USD
-      ? { price: currenciesResults.USD.buy, change: currenciesResults.USD.variation }
-      : null;
-    quotes.EUR = currenciesResults.EUR
-      ? { price: currenciesResults.EUR.buy, change: currenciesResults.EUR.variation }
-      : null;
+function selectAssetSim(ticker) {
+    document.getElementById('sim_search_input').value = ticker;
+    document.getElementById('sim_search_results').style.display = 'none';
+    document.getElementById('sim_renda_fixa').value = ''; 
+    fetchAssetDataForSimulator(ticker);
+}
 
-    HG_STOCKS_SYMBOLS.forEach(sym => {
-      const r = stocksData.results ? stocksData.results[sym] : null;
-      quotes[sym] = r ? { price: r.price, change: r.change_percent } : null;
-    });
+function applyRendaFixaSim() {
+    const val = document.getElementById('sim_renda_fixa').value;
+    if (val) {
+        document.getElementById('sim_search_input').value = ''; 
+        document.getElementById('sim_valorizacao').value = val;
+        document.getElementById('sim_dy').value = '0';
+        document.getElementById('sim_auto_status').innerText = '✓ Benchmark de Renda Fixa selecionado (Sem Dividendos).';
+    }
+}
 
-    // Se algum ativo não veio na resposta, completa com demo para não quebrar o layout
-    MARKET_ASSETS.forEach(a => {
-      if (!quotes[a.id]) quotes[a.id] = MARKET_DEMO_DATA[a.id];
-    });
+async function fetchAssetDataForSimulator(ticker) {
+  const statusEl = document.getElementById('sim_auto_status');
+  const inputVal = document.getElementById('sim_valorizacao');
+  const inputDy = document.getElementById('sim_dy');
 
-    setMarketStatus('live', 'Dados ao vivo — HG Brasil Finance · ' + new Date().toLocaleTimeString('pt-BR'));
-  } catch (err) {
-    usedDemo = true;
-    quotes = MARKET_DEMO_DATA;
-    setMarketStatus('error', 'Não foi possível buscar dados ao vivo — exibindo demonstração.');
+  if (!ticker) return;
+  if (modoSimulador === 'manual') return;
+  statusEl.innerText = 'Buscando dados de ' + ticker + '…';
+  
+  const url = `https://brapi.dev/api/quote/${ticker}?range=1y&interval=1mo&fundamental=true&dividends=true&token=${BRAPI_TOKEN}`;
+
+  let data = null;
+  try {
+    const json = await fetchDireto(url);
+    if (json.results && json.results[0]) data = json.results[0];
+  } catch (e) {
+    console.error(e);
   }
 
-  renderMarketCards(quotes, usedDemo);
-  btn.classList.remove('spinning');
+  if (!data) {
+    statusEl.innerText = '⚠️ Não foi possível buscar dados ao vivo. Preencha manualmente ou tente novamente.';
+    return;
+  }
+  if (modoSimulador === 'manual') return;
+
+  let valorizacaoAnual = data.regularMarketChangePercent || 0;
+  const hist = data.historicalDataPrice;
+  if (hist && hist.length > 1) {
+    const primeiro = hist[0].close;
+    const ultimo = hist[hist.length - 1].close;
+    if (primeiro > 0) valorizacaoAnual = ((ultimo / primeiro) - 1) * 100;
+  }
+
+  let dy = 0;
+  const cashDivs = data.dividendsData && data.dividendsData.cashDividends;
+  if (cashDivs && cashDivs.length) {
+    const umAnoAtras = Date.now() - 365 * 24 * 60 * 60 * 1000;
+    const totalDivs = cashDivs
+      .filter(d => !d.paymentDate || new Date(d.paymentDate).getTime() >= umAnoAtras)
+      .reduce((acc, d) => acc + (d.rate || 0), 0);
+    dy = data.regularMarketPrice ? (totalDivs / data.regularMarketPrice) * 100 : 0;
+  }
+  if ((!dy || dy === 0) && data.defaultKeyStatistics && data.defaultKeyStatistics.dividendYield) {
+    dy = data.defaultKeyStatistics.dividendYield * 100;
+  }
+
+  inputVal.value = valorizacaoAnual.toFixed(2);
+  inputDy.value = dy.toFixed(2);
+  statusEl.innerText = dy > 0
+    ? '✓ Dados de ' + ticker + ' carregados · ' + new Date().toLocaleTimeString('pt-BR')
+    : '✓ Valorização carregada · DY não disponível na Brapi para este ativo, ajuste manualmente se necessário.';
 }
 
-function renderMarketCards(quotes, isDemo){
-  const grid = document.getElementById('market_grid');
-  grid.innerHTML = '';
+function calcSimuladorLongoPrazo() {
+  const vIni = parseVol('sim_inicial');
+  const aporte = parseVol('sim_aporte');
+  const anos = parseVol('sim_anos');
+  const valAnual = parseVol('sim_valorizacao');
+  const dyAnual = parseVol('sim_dy');
+  const pReinvest = parseFloat(document.getElementById('sim_reinvest_num').value) / 100;
 
-  MARKET_ASSETS.forEach(asset => {
-    const q = quotes[asset.id];
-    const card = document.createElement('div');
-    card.className = 'asset-card';
-    card.id = 'card_' + asset.id;
+  if(vIni===null || aporte===null || anos===null || valAnual===null || dyAnual===null) return;
+  const mTotais = anos * 12;
+  const tValMensal = Math.pow(1 + (valAnual/100), 1/12) - 1;
+  const tDyMensal = Math.pow(1 + (dyAnual/100), 1/12) - 1;
 
-    if (!q) {
-      card.classList.add('err');
-      card.innerHTML = `<div class="asset-top"><div><div class="asset-name">${asset.label}</div><div class="asset-full">${asset.full}</div></div></div>
-        <div class="result-note" style="padding:0;border:none;">Sem dados disponíveis.</div>`;
-      grid.appendChild(card);
-      return;
+  let saldo = vIni;
+  let tAportes = vIni;
+  let tDividendosSacados = 0;
+
+  let xLabels = [];
+  let dataPatrimonio = [];
+  let dataAportes = [];
+  for(let m=1; m<=mTotais; m++) {
+    const divMes = saldo * tDyMensal;
+    const divReinvestido = divMes * pReinvest;
+    const divSacado = divMes * (1 - pReinvest);
+
+    tDividendosSacados += divSacado;
+    saldo += divReinvestido + aporte;
+    saldo = saldo * (1 + tValMensal);
+    tAportes += aporte;
+    if(m % 12 === 0 || m === 1 || m === mTotais) {
+      xLabels.push(`Ano ${Math.ceil(m/12)}`);
+      dataPatrimonio.push(Math.round(saldo));
+      dataAportes.push(Math.round(tAportes));
     }
+  }
 
-    const up = q.change > 0;
-    const flat = q.change === 0;
-    const changeClass = flat ? 'flat' : (up ? 'up' : 'down');
-    const arrow = flat ? '→' : (up ? '▲' : '▼');
-    const priceLabel = asset.unit === 'pts' ? fmtNum(q.price, 2) : fmtBRL(q.price);
-
-    card.innerHTML = `
-      <div class="asset-top">
-        <div>
-          <div class="asset-name">${asset.label}</div>
-          <div class="asset-full">${asset.full}</div>
-        </div>
-        <div class="asset-badge">${asset.type === 'stock' ? 'AÇÃO' : asset.type === 'currency' ? 'CÂMBIO' : 'ÍNDICE'}</div>
+  showResult('res_sim', `
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="k">Patrimônio Final Projetado</div>
+        <div class="v big">${fmtBRL(saldo)}</div>
       </div>
-      <div class="asset-price">${priceLabel}</div>
-      <div class="asset-change ${changeClass}">${arrow} ${fmtNum(Math.abs(q.change), 2)}%</div>
-      <canvas id="chart_${asset.id}"></canvas>
+      <div class="result-item">
+        <div class="k">Total em Aportes Próprios</div>
+        <div class="v blue">${fmtBRL(tAportes)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Acúmulo de Lucro/Retorno</div>
+        <div class="v" style="color:var(--green)">${fmtBRL(saldo - tAportes)}</div>
+      </div>
+      <div class="result-item">
+        <div class="k">Renda Rígida Sacada</div>
+        <div class="v">${fmtBRL(tDividendosSacados)}</div>
+      </div>
+    </div>
+    <div class="sim-chart-wrap">
+      <canvas id="canvas_sim_chart"></canvas>
+    </div>
+    <div class="sim-legend">
+      <span><div class="swatch" style="background:var(--green);"></div> Patrimônio Líquido</span>
+      <span><div class="swatch" style="background:var(--blue);"></div> Capital Aportado</span>
+    </div>
+  `);
+
+  setTimeout(() => {
+    const ctx = document.getElementById('canvas_sim_chart');
+    if(!ctx) return;
+    if(simChart) simChart.destroy();
+
+    simChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: xLabels,
+        datasets: [
+          {
+            label: 'Patrimônio',
+            data: dataPatrimonio,
+            borderColor: '#00e676',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            backgroundColor: 'rgba(0,230,118,0.04)',
+            fill: true,
+            tension: 0.15
+          },
+          {
+            label: 'Aportes',
+            data: dataAportes,
+            borderColor: '#3d8bfd',
+            borderWidth: 2,
+            pointRadius: 0,
+            borderDash: [5, 5],
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#8b949e', font: { size: 10 } } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8b949e', font: { size: 10 } } }
+        }
+      }
+    });
+  }, 60);
+}
+
+/* ----- LOGICA MERCADO EM TEMPO REAL ----- */
+function renderAssetCard(grid, symbol, name, price, change, badge, historyPoints) {
+  const isUp = change > 0;
+  const isDown = change < 0;
+  const cls = isUp ? 'up' : (isDown ? 'down' : 'flat');
+  const sign = isUp ? '▲' : (isDown ? '▼' : '■');
+  const safeId = symbol.replace(/[^a-zA-Z0-9]/g, '_');
+  const card = document.createElement('div');
+  card.className = 'asset-card';
+  card.innerHTML = `
+    <div class="asset-top">
+      <div>
+        <div class="asset-name">${symbol}</div>
+        <div class="asset-full">${name.slice(0, 24)}${name.length > 24 ? '...' : ''}</div>
+      </div>
+      <div class="asset-badge">${badge}</div>
+    </div>
+    <div class="asset-price">${price.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+    <div class="asset-change ${cls}">${sign} ${Math.abs(change).toFixed(2)}%</div>
+    <canvas id="chart_${safeId}"></canvas>
+  `;
+  grid.appendChild(card);
+
+  setTimeout(() => {
+    const cEl = document.getElementById(`chart_${safeId}`);
+    if(!cEl) return;
+    let points = (historyPoints && historyPoints.length > 0)
+      ? historyPoints
+      : [price * 0.99, price * 1.005, price * 0.995, price];
+
+    if(activeMiniCharts[symbol]) activeMiniCharts[symbol].destroy();
+
+    activeMiniCharts[symbol] = new Chart(cEl, {
+      type: 'line',
+      data: {
+        labels: points.map((_, i) => i),
+        datasets: [{
+          data: points,
+          borderColor: isDown ? '#ff6b6b' : '#00e676',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false,
+          tension: 0.2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false } }
+      }
+    });
+  }, 40);
+}
+
+async function loadMoedaAwesomeApi(grid) {
+  try {
+    const json = await fetchDireto('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL,BTC-BRL');
+    const pares = [
+      { key: 'USDBRL', symbol: 'USD/BRL', name: 'Dólar Comercial' },
+      { key: 'EURBRL', symbol: 'EUR/BRL', name: 'Euro Comercial' },
+      { key: 'BTCBRL', symbol: 'BTC/BRL', name: 'Bitcoin' }
+    ];
+    let algumSucesso = false;
+    pares.forEach(p => {
+      const d = json[p.key];
+      if (d) {
+        renderAssetCard(grid, p.symbol, p.name, parseFloat(d.bid), parseFloat(d.pctChange), 'CÂMBIO');
+        algumSucesso = true;
+      }
+    });
+    return algumSucesso;
+  } catch (e) {
+    console.error('AwesomeAPI falhou:', e);
+    return false;
+  }
+}
+
+async function loadIndicadoresRendaFixa(grid) {
+  const series = [
+    { codigo: 432, symbol: 'SELIC', name: 'Meta Selic (% a.a.)' },
+    { codigo: 12,  symbol: 'CDI',   name: 'CDI (% a.d.)' },
+    { codigo: 433, symbol: 'IPCA',  name: 'IPCA (% a.m.)' }
+  ];
+  let sucessos = 0;
+  for (const s of series) {
+    try {
+      const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${s.codigo}/dados/ultimos/2?formato=json`;
+      const json = await fetchDireto(url);
+      if (!Array.isArray(json) || json.length === 0) throw new Error('Sem dados para ' + s.symbol);
+      const ultimo = parseFloat(json[json.length - 1].valor);
+      const penultimo = json.length > 1 ? parseFloat(json[json.length - 2].valor) : ultimo;
+      const variacao = penultimo !== 0 ? ultimo - penultimo : 0;
+      renderAssetCard(grid, s.symbol, s.name, ultimo, variacao, 'RENDA FIXA');
+      sucessos++;
+    } catch (e) {
+      console.error('Falha ao buscar indicador ' + s.symbol + ':', e);
+    }
+    await new Promise(r => setTimeout(r, 150));
+  }
+  return sucessos;
+}
+
+async function loadAcoesBrapiIndividual(grid) {
+  const tickers = [
+    '^BVSP', 'PETR4', 'VALE3', 'ITUB4', 'BBDC4', 'BBAS3', 'MGLU3',
+    'WEGE3', 'ABEV3', 'B3SA3', 'EQTL3', 'RENT3', 'SUZB3', 'RADL3'
+  ];
+  let sucessos = 0;
+  for (const ticker of tickers) {
+    try {
+      const url = `https://brapi.dev/api/quote/${ticker}?range=1d&interval=1h&token=${BRAPI_TOKEN}`;
+      const json = await fetchDireto(url);
+      const asset = json.results && json.results[0];
+      if (!asset) throw new Error('Sem dados para ' + ticker);
+
+      const symbol = asset.symbol || ticker;
+      const name = asset.longName || 'Ativo B3';
+      const price = asset.regularMarketPrice || 0;
+      const change = asset.regularMarketChangePercent || 0;
+      const badge = symbol.startsWith('^') ? 'ÍNDICE' : 'B3';
+
+      let historyPoints = [];
+      if (asset.historicalDataPrice && asset.historicalDataPrice.length > 0) {
+        historyPoints = asset.historicalDataPrice.map(p => p.close).filter(v => v != null);
+      }
+
+      renderAssetCard(grid, symbol, name, price, change, badge, historyPoints);
+      sucessos++;
+    } catch (e) {
+      console.error('Falha ao buscar ' + ticker + ':', e);
+    }
+    await new Promise(r => setTimeout(r, 180));
+  }
+  return sucessos;
+}
+
+async function loadMarketData() {
+  if (isLoadingMarket) return;
+  isLoadingMarket = true;
+  const grid = document.getElementById('market_grid');
+  const dot = document.getElementById('market_dot');
+  const statusTxt = document.getElementById('market_status_text');
+  const btn = document.getElementById('btn_refresh_market');
+
+  if(btn) btn.classList.add('spinning');
+  if(dot) dot.className = 'dot';
+  if(statusTxt) statusTxt.innerText = 'Buscando cotações…';
+  if(grid) {
+    grid.innerHTML = Array.from({length: 20}).map(() => `<div class="asset-card skeleton">Carregando…</div>`).join('');
+    grid.innerHTML = '';
+  }
+
+  try {
+    const [moedaOk, totalAcoesOk, totalRendaFixaOk] = await Promise.all([
+      loadMoedaAwesomeApi(grid),
+      loadAcoesBrapiIndividual(grid),
+      loadIndicadoresRendaFixa(grid)
+    ]);
+    if (grid && grid.children.length === 0) {
+      if(dot) dot.className = 'dot stale';
+      if(statusTxt) statusTxt.innerText = 'Modo Offline/Erro de Conexão. Exibindo demonstração estática.';
+      renderStaticMarketDemo();
+    } else if (!moedaOk || totalAcoesOk < 14 || totalRendaFixaOk < 3) {
+      if(dot) dot.className = 'dot live';
+      if(statusTxt) statusTxt.innerText = 'Dados parcialmente atualizados (AwesomeAPI + Brapi + BCB) · ' + new Date().toLocaleTimeString('pt-BR');
+    } else {
+      if(dot) dot.className = 'dot live';
+      if(statusTxt) statusTxt.innerText = 'Dados atualizados ao vivo (AwesomeAPI + Brapi + BCB) · ' + new Date().toLocaleTimeString('pt-BR');
+    }
+  } finally {
+    if(btn) btn.classList.remove('spinning');
+    isLoadingMarket = false;
+  }
+}
+
+function renderStaticMarketDemo() {
+  const grid = document.getElementById('market_grid');
+  if(!grid) return;
+  const mock = [
+    {s:'^BVSP', n:'Ibovespa', p:128450, c:1.25},
+    {s:'PETR4', n:'Petróleo Brasileiro S.A.', p:36.42, c:-0.82},
+    {s:'VALE3', n:'Vale S.A.', p:62.15, c:0.12},
+    {s:'ITUB4', n:'Itaú Unibanco Holding S.A.', p:34.90, c:1.45}
+  ];
+  grid.innerHTML = '';
+  mock.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'asset-card err';
+    const cls = m.c > 0 ? 'up' : 'down';
+    card.innerHTML = `
+      <div class="asset-top"><div><div class="asset-name">${m.s}</div><div class="asset-full">${m.n}</div></div></div>
+      <div class="asset-price">${m.p.toLocaleString('pt-BR')}</div>
+      <div class="asset-change ${cls}">${m.c > 0 ? '▲':'▼'} ${Math.abs(m.c)}%</div>
     `;
     grid.appendChild(card);
-    drawSparkline(asset.id, q.change, up);
-  });
-
-  if (isDemo) {
-    document.querySelectorAll('.asset-card').forEach(c => c.style.opacity = '0.92');
-  }
-}
-
-// Gera uma linha de tendência sintética (início plano → fecha na variação do dia).
-// OBS: o plano gratuito da HG Brasil não fornece série intradiária real;
-// este sparkline é apenas um indicador visual de direção, não um gráfico histórico real.
-function drawSparkline(assetId, changePercent, isUp){
-  const canvas = document.getElementById('chart_' + assetId);
-  if (!canvas || typeof Chart === 'undefined') return;
-
-  if (assetCharts[assetId]) {
-    assetCharts[assetId].destroy();
-  }
-
-  const points = 12;
-  const data = [];
-  let acc = 0;
-  for (let i = 0; i < points; i++) {
-    const progress = i / (points - 1);
-    const noise = (Math.sin(i * 1.7) * 0.15) * Math.abs(changePercent || 0.5);
-    acc = progress * (changePercent || 0.5) + noise;
-    data.push(acc);
-  }
-  data[points - 1] = changePercent || 0; // fecha exatamente na variação informada
-
-  const color = isUp ? '#00e676' : (changePercent === 0 ? '#8b949e' : '#ff6b6b');
-
-  assetCharts[assetId] = new Chart(canvas.getContext('2d'), {
-    type: 'line',
-    data: {
-      labels: data.map((_, i) => i),
-      datasets: [{
-        data,
-        borderColor: color,
-        borderWidth: 2,
-        pointRadius: 0,
-        tension: 0.35,
-        fill: true,
-        backgroundColor: (ctx) => {
-          const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 46);
-          g.addColorStop(0, color + '33');
-          g.addColorStop(1, color + '00');
-          return g;
-        }
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: { legend: { display: false }, tooltip: { enabled: false } },
-      scales: { x: { display: false }, y: { display: false } },
-      elements: { line: { borderJoinStyle: 'round' } }
-    }
   });
 }
 
-/* =====================================================================
-   10. NOTÍCIAS & FATOS RELEVANTES
-   Fonte: RSS do InfoMoney convertido via rss2json.com (contorna CORS)
-   ===================================================================== */
-const RSS_FEED_URL = 'https://www.infomoney.com.br/mercados/feed/';
-const RSS_FALLBACK_URL = 'https://www.infomoney.com.br/feed/';
-const RSS2JSON_ENDPOINT = 'https://api.rss2json.com/v1/api.json?rss_url=';
+/* ----- LOGICA NEWS FEED ----- */
+async function tentarNewsDataIo() {
+  const url = `https://newsdata.io/api/1/latest?apikey=${NEWSDATA_API_KEY}&language=pt&q=economia OR bolsa OR mercado`;
+  const json = await fetchDireto(url);
 
-const NEWS_DEMO_DATA = [
-  {
-    title: 'Ibovespa opera em alta acompanhando exterior positivo',
-    description: 'Investidores repercutem dados de inflação nos EUA e movimentam o fluxo para ativos de risco emergentes.',
-    link: 'https://www.infomoney.com.br/mercados/',
-    pubDate: new Date().toISOString()
-  },
-  {
-    title: 'Dólar recua com fluxo estrangeiro para a bolsa brasileira',
-    description: 'Moeda americana cede frente ao real em dia de maior apetite por ativos locais.',
-    link: 'https://www.infomoney.com.br/mercados/',
-    pubDate: new Date(Date.now() - 3600 * 1000).toISOString()
-  },
-  {
-    title: 'Banco Central sinaliza cautela na próxima decisão de juros',
-    description: 'Ata do Copom reforça postura conservadora diante do cenário fiscal e inflacionário.',
-    link: 'https://www.infomoney.com.br/mercados/',
-    pubDate: new Date(Date.now() - 7200 * 1000).toISOString()
-  },
-  {
-    title: 'Empresas do Ibovespa antecipam temporada de resultados',
-    description: 'Analistas destacam setores de bancos e commodities como principais vetores de atenção.',
-    link: 'https://www.infomoney.com.br/mercados/',
-    pubDate: new Date(Date.now() - 10800 * 1000).toISOString()
+  if (json.status !== 'success' || !Array.isArray(json.results) || json.results.length === 0) {
+    throw new Error('NewsData.io: resposta vazia ou inválida');
   }
+
+  return json.results.map(item => ({
+    title: item.title,
+    link: item.link,
+    pubDate: item.pubDate,
+    description: item.description || item.content,
+    fonte: item.source_id || 'NewsData.io'
+  }));
+}
+
+const RSS_FEEDS_FALLBACK = [
+  { url: 'https://www.infomoney.com.br/feed/', nome: 'InfoMoney' },
+  { url: 'https://www.moneytimes.com.br/feed/', nome: 'Money Times' }
 ];
 
-function setNewsStatus(state, text){
-  const dot = document.getElementById('news_dot');
-  const label = document.getElementById('news_status_text');
-  dot.className = 'dot ' + (state === 'live' ? 'live' : state === 'error' ? 'stale' : '');
-  label.textContent = text;
-}
-
-function renderNewsSkeleton(){
-  document.getElementById('news_feed').innerHTML = `<div class="news-skeleton">Buscando as últimas notícias…</div>`;
-}
-
-async function fetchRssAsJson(rssUrl){
-  const res = await fetch(RSS2JSON_ENDPOINT + encodeURIComponent(rssUrl));
-  if (!res.ok) throw new Error('Falha ao converter RSS.');
-  const data = await res.json();
-  if (data.status !== 'ok' || !Array.isArray(data.items)) throw new Error('Resposta inválida do rss2json.');
-  return data.items;
-}
-
-async function loadNewsData(){
-  const btn = document.getElementById('btn_refresh_news');
-  btn.classList.add('spinning');
-  setNewsStatus('loading', 'Buscando notícias…');
-  renderNewsSkeleton();
-
-  let items = [];
-  let isDemo = false;
-
-  try {
-    items = await fetchRssAsJson(RSS_FEED_URL);
-  } catch (e1) {
+async function tentarRss2Json() {
+  let itensColetados = [];
+  for (const feed of RSS_FEEDS_FALLBACK) {
     try {
-      items = await fetchRssAsJson(RSS_FALLBACK_URL);
-    } catch (e2) {
-      items = NEWS_DEMO_DATA;
-      isDemo = true;
+      const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}&count=8`;
+      const json = await fetchDireto(url);
+      if (json.status !== 'ok' || !Array.isArray(json.items)) continue;
+      const itens = json.items.map(item => ({
+        title: item.title,
+        link: item.link,
+        pubDate: item.pubDate,
+        description: item.description || item.content,
+        fonte: feed.nome
+      }));
+      itensColetados = itensColetados.concat(itens);
+    } catch (e) {
+      console.error('Falha no feed ' + feed.nome + ':', e);
     }
   }
+  if (itensColetados.length === 0) throw new Error('Nenhum feed RSS retornou dados');
+  itensColetados.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+  return itensColetados;
+}
 
-  renderNewsFeed(items, isDemo);
-  btn.classList.remove('spinning');
-
-  if (isDemo) {
-    setNewsStatus('error', 'Não foi possível buscar o feed ao vivo — exibindo notícias de demonstração.');
-  } else {
-    setNewsStatus('live', 'Feed ao vivo — InfoMoney · ' + new Date().toLocaleTimeString('pt-BR'));
+async function loadNewsData() {
+  const feed = document.getElementById('news_feed');
+  if(!feed) return;
+  try {
+    const itens = await tentarNewsDataIo();
+    renderNewsFeed(itens, false);
+    return;
+  } catch (e) {
+    console.warn('NewsData.io indisponível, tentando fallback RSS real:', e);
   }
+
+  try {
+    const itens = await tentarRss2Json();
+    renderNewsFeed(itens, false);
+    return;
+  } catch (e) {
+    console.error('Fallback RSS também falhou:', e);
+  }
+
+  renderNewsFeed([
+    {title:'Copom sinaliza manutenção da taxa Selic nas próximas reuniões', pubDate: new Date(), description:'Membros do comitê destacam atenção à inflação de serviços e cenário externo volátil.', fonte: 'Demonstração'},
+    {title:'Ibovespa avança puxado por commodities e fechamento de curva de juros', pubDate: new Date(), description:'Destaque positivo para mineradoras e siderúrgicas acompanhando estímulos no exterior.', fonte: 'Demonstração'}
+  ], true);
 }
 
-function stripHtml(html){
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html || '';
-  return (tmp.textContent || tmp.innerText || '').trim();
+function stripHtml(html) {
+  let doc = new DOMParser().parseFromString(html, 'text/html');
+  return doc.body.textContent || '';
 }
 
-function timeAgo(dateStr){
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return '';
-  const diffMs = Date.now() - date.getTime();
+function timeAgo(dateString) {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now - date;
+  if(isNaN(diffMs)) return 'há algum tempo';
   const diffMin = Math.round(diffMs / 60000);
   if (diffMin < 1) return 'agora mesmo';
   if (diffMin < 60) return `há ${diffMin} min`;
@@ -1642,7 +1653,6 @@ function timeAgo(dateStr){
 function renderNewsFeed(items, isDemo){
   const feed = document.getElementById('news_feed');
   const list = items.slice(0, 12);
-
   if (list.length === 0) {
     feed.innerHTML = `<div class="news-skeleton">Nenhuma notícia encontrada no momento.</div>`;
     return;
@@ -1651,26 +1661,30 @@ function renderNewsFeed(items, isDemo){
   feed.innerHTML = list.map(item => {
     const title = item.title || 'Sem título';
     const desc = stripHtml(item.description || item.content || '').slice(0, 180);
-    const link = item.link || '#';
+    const link = item.link || '';
     const when = timeAgo(item.pubDate);
+    const fonte = item.fonte || 'Mercado';
+    const linkHtml = (isDemo || !link)
+      ? `<span class="news-link" style="opacity:0.5;cursor:default;">Notícia de demonstração</span>`
+      : `<a href="${link}" target="_blank" rel="noopener noreferrer" class="news-link">Ler notícia inteira ↗</a>`;
     return `
-      <article class="news-item">
-        <div class="news-meta">
-          <span class="news-src">InfoMoney</span>
+      <article class=\"news-item\">
+        <div class=\"news-meta\">
+          <span class=\"news-src\">${fonte}${isDemo ? ' (Demo)':''}</span>
           <span>·</span>
           <span>${when}</span>
         </div>
         <h3>${title}</h3>
-        <p>${desc}${desc.length >= 180 ? '…' : ''}</p>
-        <a class="news-link" href="${link}" target="_blank" rel="noopener noreferrer">Ler notícia completa ↗</a>
+        <p>${desc}${desc.length >= 180 ? '...' : ''}</p>
+        ${linkHtml}
       </article>
     `;
   }).join('');
-
-  if (isDemo) {
-    feed.insertAdjacentHTML('afterbegin', `<div class="news-skeleton" style="text-align:left;">⚠️ Exibindo notícias de demonstração (feed ao vivo indisponível no momento).</div>`);
-  }
 }
+
+/* ----- INICIALIZAÇÃO FINAL DA UI ----- */
+setModoSimulador('manual');
+loadGlobalIbov(); // Dispara o widget global fixado na tela
 </script>
 </body>
 </html>
