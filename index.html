@@ -4,7 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>InvestHub · Calculadoras Avançadas para Assessor de Investimentos</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  // Fallback: se o CDN principal falhar (ex: bloqueio de rede no ambiente),
+  // tenta um segundo CDN para garantir que Chart.js sempre carregue.
+  if (typeof Chart === 'undefined') {
+    document.write('<scr' + 'ipt src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></scr' + 'ipt>');
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/date-fns@2.30.0/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script>
+  // Fallback do adapter de data, mesmo princípio do fallback do Chart.js acima.
+  if (typeof Chart !== 'undefined' && !Chart._adapters?._date) {
+    document.write('<scr' + 'ipt src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-adapter-date-fns/3.0.0/chartjs-adapter-date-fns.bundle.min.js"></scr' + 'ipt>');
+  }
+</script>
 <style>
   :root{
     --bg:#0d1117;
@@ -86,22 +101,6 @@
 
   /* CONTENT */
   .content{flex:1;padding:32px 40px 80px;max-width:1200px;}
-  
-  /* IBOVESPA GLOBAL WIDGET */
-  #global-ibov-widget {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-    background: var(--glass);
-    padding: 12px 20px;
-    border-radius: var(--radius);
-    border: 1px solid var(--glass-border);
-    width: fit-content;
-    margin-bottom: 24px;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-
   .tab{display:none;animation:fadeIn .25s ease;}
   .tab.active{display:block;}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
@@ -139,7 +138,6 @@
     padding:10px 12px;border-radius:10px;
     font-size:14px;font-family:var(--mono);
     outline:none;transition:border-color .15s, box-shadow .15s;
-    color-scheme:dark;
   }
   .field input::placeholder{color:#54606c;}
   .field input:focus, .field select:focus{
@@ -148,18 +146,20 @@
   }
   .field input.invalid{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,107,107,0.14);}
   .field select{font-family:inherit;}
-  
-  select, .field select, select#sim_renda_fixa,
-  select#eq_origem, select#eq_destino, select#pg_aliquota, select#tb_marginal{
-    background-color:#161b22 !important;
-    color:#e6edf3 !important;
+  .field select,
+  select#sim_ticker_auto,
+  select#eq_origem, select#eq_destino,
+  select#pg_aliquota, select#tb_marginal{
+    background-color:#161b22;
+    color:var(--text);
     color-scheme:dark;
   }
-  select option, .field select option, select#sim_renda_fixa option,
+  .field select option,
+  select#sim_ticker_auto option,
   select#eq_origem option, select#eq_destino option,
   select#pg_aliquota option, select#tb_marginal option{
-    background-color:#161b22 !important;
-    color:#e6edf3 !important;
+    background-color:#161b22;
+    color:var(--text);
   }
   .field input[readonly]{
     opacity:0.7;
@@ -228,8 +228,8 @@
   .btn-refresh.spinning .refresh-icon{animation:spin .8s linear infinite;}
   @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 
-  .market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;}
-  .asset-card{
+/* DEPOIS */
+.market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;justify-content:stretch;}  .asset-card{
     background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
     padding:16px 16px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     box-shadow:0 8px 24px rgba(0,0,0,0.22);
@@ -247,6 +247,84 @@
   .asset-card canvas{width:100% !important;height:46px !important;margin-top:auto;}
   .asset-card.skeleton{align-items:center;justify-content:center;color:var(--muted);font-size:12px;}
   .asset-card.err{border-color:rgba(255,107,107,0.3);}
+  .asset-card.clickable{cursor:pointer;transition:border-color .15s ease, transform .15s ease;}
+  .asset-card.clickable:hover{border-color:rgba(61,139,253,0.4);transform:translateY(-2px);}
+  .asset-card{position:relative;}
+  .asset-card:has(.card-actions){padding-top:34px;}
+.card-actions{position:absolute;top:8px;right:8px;left:8px;display:flex;justify-content:flex-end;gap:6px;z-index:2;}
+.card-action-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:6px;width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:var(--muted);
+  transition:all .15s ease;line-height:1;}
+.card-action-btn:hover{background:rgba(255,255,255,0.14);color:#fff;}
+.card-action-btn.star.active{color:#ffd54a;border-color:rgba(255,213,74,0.4);}
+
+  /* ===== MODAL DE GRÁFICO (ESTILO GOOGLE FINANCE) ===== */
+  .chart-modal-overlay{
+    display:none;position:fixed;inset:0;z-index:1000;
+    background:rgba(4,7,12,0.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    align-items:center;justify-content:center;padding:20px;
+  }
+  .chart-modal-overlay.open{display:flex;}
+  .chart-modal{
+    width:100%;max-width:640px;max-height:88vh;overflow-y:auto;
+    background:var(--bg-elev);border:1px solid var(--glass-border);border-radius:var(--radius);
+    box-shadow:0 24px 60px rgba(0,0,0,0.5);padding:22px 22px 26px;position:relative;
+  }
+  .chart-modal-close{
+    position:absolute;top:14px;right:16px;background:transparent;border:none;
+    color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px;
+    transition:all .15s ease;
+  }
+  .chart-modal-close:hover{color:var(--text);background:rgba(255,255,255,0.06);}
+  .chart-modal-head{display:flex;flex-direction:column;gap:2px;margin-bottom:4px;padding-right:30px;}
+  .chart-modal-head .cm-symbol{font-size:19px;font-weight:800;color:var(--text);}
+  .chart-modal-head .cm-name{font-size:12.5px;color:var(--muted);}
+  .chart-modal-price{display:flex;align-items:baseline;gap:12px;margin:10px 0 16px;}
+  .chart-modal-price .cm-price{font-family:var(--mono);font-size:28px;font-weight:800;color:var(--text);}
+  .chart-modal-price .cm-change{font-family:var(--mono);font-size:14px;font-weight:700;}
+  .chart-modal-filters{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  .market-header-flex{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+  .market-add-ticker{display:flex;align-items:center;gap:8px;}
+  .btn-add-ticker{
+    width:34px;height:34px;flex-shrink:0;border-radius:10px;
+    background:var(--glass);border:1px solid var(--glass-border);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    color:var(--text);font-size:19px;font-weight:700;line-height:1;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s ease;
+  }
+  .btn-add-ticker:hover{border-color:var(--green);color:var(--green);box-shadow:0 0 0 3px var(--green-dim);}
+  .add-ticker-input{
+    background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);
+    color:var(--text);padding:9px 12px;border-radius:10px;
+    font-size:13px;font-family:var(--mono);outline:none;width:180px;
+  }
+  .add-ticker-input:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-dim);}
+  .ticker-search-input{width:100%;}
+  .ticker-dropdown{
+    position:absolute;top:100%;left:0;right:0;margin-top:4px;
+    background:#161b22;border:1px solid var(--glass-border);border-radius:10px;
+    max-height:230px;overflow-y:auto;z-index:30;
+    box-shadow:0 10px 28px rgba(0,0,0,0.45);
+  }
+  .ticker-dropdown .opt-group{
+    padding:7px 12px 4px;font-size:10px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.5px;
+  }
+  .ticker-dropdown .opt{padding:9px 12px;font-size:13px;cursor:pointer;color:var(--text);}
+  .ticker-dropdown .opt:hover{background:var(--green-dim);color:var(--green);}
+  .cm-filter-btn{
+    background:transparent;border:1px solid var(--glass-border);color:var(--muted);
+    padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;
+    transition:all .15s ease;
+  }
+  .cm-filter-btn:hover{border-color:var(--blue-dim);color:var(--text);}
+  .cm-filter-btn.active{background:var(--blue-dim);color:var(--blue);border-color:rgba(61,139,253,0.5);}
+  .chart-modal-canvas-wrap{position:relative;height:280px;width:100%;}
+  .chart-modal-unavailable{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:13px;text-align:center;padding:20px;
+  }
 
   .api-note{
     margin-top:20px;background:rgba(61,139,253,0.06);border:1px solid rgba(61,139,253,0.25);
@@ -313,11 +391,6 @@
   </aside>
 
   <main class="content">
-    
-    <div id="global-ibov-widget">
-        <span style="color: var(--muted); font-weight: bold; letter-spacing: 1px; font-size: 11px;">IBOVESPA</span>
-        <div id="global-ibov-data" style="font-size: 14px; color: var(--muted);">Buscando índice...</div>
-    </div>
 
     <section id="tab-rendafixa" class="tab active">
       <div class="page-header">
@@ -628,7 +701,6 @@
               <label>Prazo da simulação (anos)</label>
               <input type="text" inputmode="decimal" id="sim_anos" placeholder="Ex: 15">
             </div>
-            
             <div class="field" style="grid-column:1/-1;">
               <label>Origem dos dados de retorno esperado</label>
               <div style="display:flex;gap:10px;margin-top:2px;">
@@ -636,27 +708,19 @@
                 <button type="button" class="btn secondary" id="btn_modo_manual" onclick="setModoSimulador('manual')" style="padding:8px 16px;font-size:12.5px;">✍️ Manual</button>
               </div>
             </div>
-            
-            <div class="field" id="field_sim_ticker" style="display:none; grid-column: 1/-1;">
-              <label>Buscar Ativo (Ações/FIIs) ou Escolher Renda Fixa</label>
-              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                  <select id="sim_renda_fixa" onchange="applyRendaFixaSim()" style="flex: 1; min-width: 200px;">
-                      <option value="">Nenhum (Usar Ações/FIIs ao lado)</option>
-                      <option value="10.50">Tesouro Selic (Aprox. 10.50% a.a)</option>
-                      <option value="10.40">CDB 100% CDI (Aprox. 10.40% a.a)</option>
-                      <option value="9.00">Tesouro IPCA+ (Inflação + Aprox. 5.5% a.a)</option>
-                  </select>
-                  
-                  <div style="position: relative; flex: 2; min-width: 200px;">
-                      <input type="text" id="sim_search_input" placeholder="Digite o ticker (ex: PETR4, MXRF11)..." autocomplete="off" oninput="debounceSearchAsset()" style="width: 100%;">
-                      <div id="sim_search_results" style="position: absolute; top: 100%; left: 0; width: 100%; background: var(--bg-elev); border: 1px solid var(--glass-border); border-radius: 8px; z-index: 999; max-height: 200px; overflow-y: auto; display: none;"></div>
-                  </div>
-              </div>
-              <span class="hint" id="sim_auto_status" style="margin-top:8px; display:block;"></span>
+            <div class="field" id="field_sim_ticker" style="display:none;position:relative;">
+              <label>Ativo ou Renda Fixa</label>
+              <input type="text" id="sim_ticker_search" class="ticker-search-input" placeholder="Digite para buscar: PETR4, Ibovespa, Dólar, Bitcoin, Selic…"
+                autocomplete="off"
+                oninput="filterSimTickerOptions()"
+                onfocus="filterSimTickerOptions()"
+                onblur="setTimeout(hideSimTickerDropdown, 150)">
+              <input type="hidden" id="sim_ticker_auto">
+              <div class="ticker-dropdown" id="sim_ticker_dropdown" style="display:none;"></div>
+              <span class="hint" id="sim_auto_status" style="margin-top:4px;"></span>
             </div>
-
             <div class="field">
-              <label>Valorização anual esperada (%)</label>
+              <label>Valorização anual esperada(%)</label>
               <input type="text" inputmode="decimal" id="sim_valorizacao" placeholder="Ex: 8">
             </div>
             <div class="field">
@@ -667,7 +731,7 @@
           <div class="field" style="margin-bottom:16px;">
             <label>% dos Dividendos a Reinvestir (o restante vira Renda Passiva sacada)</label>
             <div style="display:flex;align-items:center;gap:12px;">
-              <input type="range" id="sim_reinvest_slider" min="0" max="100" step="0.5" value="50" oninput="syncReinvestFromSlider()" style="flex:1;accent-color:var(--green);">
+              <input type="range" id="sim_reinvest_slider" min="0" max="100" value="50" oninput="syncReinvestFromSlider()" style="flex:1;accent-color:var(--green);">
               <input type="text" inputmode="decimal" id="sim_reinvest_num" value="50" oninput="syncReinvestFromNumber()" style="width:76px;text-align:center;background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);color:var(--text);padding:9px 8px;border-radius:10px;font-family:var(--mono);font-size:14px;">
               <span style="color:var(--muted);font-size:13px;">%</span>
             </div>
@@ -682,9 +746,15 @@
     </section>
 
     <section id="tab-mercado" class="tab">
-      <div class="page-header">
-        <h1>Mercado em Tempo Real</h1>
-        <p>Índices, câmbio e as ações mais movimentadas da B3, com variação diária.</p>
+      <div class="page-header market-header-flex">
+        <div>
+          <h1>Mercado em Tempo Real</h1>
+          <p>Índices, câmbio e as ações mais movimentadas da B3, com variação diária.</p>
+        </div>
+        <div class="market-add-ticker">
+          <button class="btn-add-ticker" onclick="toggleAddTickerInput()" title="Adicionar ativo ao monitoramento">+</button>
+          <input type="text" id="add_ticker_input" class="add-ticker-input" placeholder="Ex: PETR4, MGLU3…" style="display:none;" onkeydown="handleAddTickerKey(event)">
+        </div>
       </div>
 
       <div class="market-toolbar">
@@ -699,8 +769,14 @@
 
       <div class="market-grid" id="market_grid"></div>
 
+      <div class="page-header" style="margin-top:28px;">
+        <h1 style="font-size:18px;">Principais Índices de Renda Fixa (Brasil)</h1>
+        <p>Selic Meta, CDI, IPCA (12 meses) e IGP-M — fonte: Banco Central do Brasil (SGS), dados públicos e gratuitos.</p>
+      </div>
+      <div class="market-grid" id="fixedincome_grid"></div>
+
       <div class="api-note">
-        Dados fornecidos via API da <b>Brapi</b>. Os minicharts mostram a tendência histórica recente do ativo. Código configurado de forma resiliente para falhas de rede.
+        Dados de ações e câmbio via <b>Brapi</b>, <b>AwesomeAPI</b> e <b>Yahoo Finance</b>. Índices de renda fixa via <b>Banco Central do Brasil (SGS)</b>. Os minicharts mostram a tendência histórica recente do ativo. Código configurado de forma resiliente para falhas de rede.
       </div>
     </section>
 
@@ -709,26 +785,50 @@
         <h1>Notícias &amp; Fatos Focados em Mercado</h1>
         <p>Feed integrado em tempo real proveniente dos principais portais de finanças.</p>
       </div>
+      <div class="market-toolbar">
+        <div class="market-status">
+          <span class="dot" id="news_dot"></span>
+          <span id="news_status_text">Aguardando atualização…</span>
+        </div>
+        <button class="btn-refresh" id="btn_refresh_news" onclick="loadNewsData()">
+          <span class="refresh-icon">⟳</span> Atualizar Notícias
+        </button>
+      </div>
       <div class="news-feed" id="news_feed">
-        <div class="news-skeleton">Carregando notícias…</div>
+        <div class="news-skeleton">Clique em "Atualizar Notícias" para carregar o feed.</div>
       </div>
     </section>
 
   </main>
 </div>
 
+<div class="chart-modal-overlay" id="chart_modal_overlay" onclick="if(event.target===this) closeAssetModal()">
+  <div class="chart-modal">
+    <button class="chart-modal-close" onclick="closeAssetModal()">&times;</button>
+    <div class="chart-modal-head">
+      <div class="cm-symbol" id="cm_symbol">—</div>
+      <div class="cm-name" id="cm_name">—</div>
+    </div>
+    <div class="chart-modal-price">
+      <div class="cm-price" id="cm_price">—</div>
+      <div class="cm-change" id="cm_change">—</div>
+    </div>
+    <div class="chart-modal-filters" id="cm_filters">
+      <button class="cm-filter-btn" data-range="1D" onclick="setModalRange('1D')">1D</button>
+      <button class="cm-filter-btn" data-range="7D" onclick="setModalRange('7D')">7D</button>
+      <button class="cm-filter-btn" data-range="1M" onclick="setModalRange('1M')">1M</button>
+      <button class="cm-filter-btn" data-range="6M" onclick="setModalRange('6M')">6M</button>
+      <button class="cm-filter-btn" data-range="1A" onclick="setModalRange('1A')">1A</button>
+      <button class="cm-filter-btn" data-range="5A" onclick="setModalRange('5A')">5A</button>
+    </div>
+    <div class="chart-modal-canvas-wrap">
+      <canvas id="cm_canvas"></canvas>
+      <div class="chart-modal-unavailable" id="cm_unavailable" style="display:none;">Histórico indisponível no momento</div>
+    </div>
+  </div>
+</div>
+
 <script>
-/* ----- VARIÁVEIS GLOBAIS DE ESTADO ----- */
-let simChart = null;
-let modoSimulador = 'manual';
-let activeMiniCharts = {};
-let isLoadingMarket = false;
-let simSearchTimeout = null;
-
-// SUAS CHAVES AQUI
-const BRAPI_TOKEN = '4oTQUi6aTneDGqiEkrZwP2';
-const NEWSDATA_API_KEY = 'pub_22e1dd5d6f92460193445476bbdcc';
-
 /* ----- GERENCIAMENTO DE ABAS ----- */
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -738,13 +838,8 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.add('active');
     const tabId = 'tab-' + btn.getAttribute('data-tab');
     document.getElementById(tabId).classList.add('active');
-
-    if(btn.getAttribute('data-tab') === 'mercado') {
-      loadMarketData();
-    }
-    if(btn.getAttribute('data-tab') === 'noticias') {
-      loadNewsData();
-    }
+    // Não busca dados automaticamente ao trocar de aba — só quando o usuário
+    // clicar em "Atualizar Dados" ou "Atualizar Notícias", para economizar requisições.
   });
 });
 
@@ -785,6 +880,7 @@ function calcZeroCupomPU() {
 
   const i = taxa / 100;
   const pu = vn / Math.pow(1 + i, du / 252);
+
   showResult('res_zc_pu', `
     <div class="result-grid">
       <div class="result-item">
@@ -812,6 +908,7 @@ function calcZeroCupomYTM() {
   }
 
   const ytm = (Math.pow(vn / pu, 252 / du) - 1) * 100;
+
   showResult('res_zc_ytm', `
     <div class="result-grid">
       <div class="result-item">
@@ -834,11 +931,14 @@ function calcComCupom() {
   const n = parseVol('cc_n');
   const dus = parseVol('cc_dus');
   if(vn===null || tCupom===null || tDesconto===null || du1===null || n===null || dus===null) return;
+
   const iCupom = tCupom / 100;
   const iDesc = tDesconto / 100;
+
   const cValor = vn * (Math.pow(1 + iCupom, 0.5) - 1);
   let pu = 0;
   let fluxoHtml = '';
+
   for(let k=1; k<=n; k++) {
     const duAtual = du1 + (k - 1) * dus;
     let valorFluxo = cValor;
@@ -882,6 +982,7 @@ function calcEquivalencia() {
 
   const iOrigem = taxa / 100;
   const iDestino = (Math.pow(1 + iOrigem, bDestino / bOrigem) - 1) * 100;
+
   showResult('res_eq', `
     <div class="result-grid">
       <div class="result-item">
@@ -901,12 +1002,14 @@ function calcGrossUp() {
   const tCdb = parseVol('gu_cdb');
   const dias = parseVol('gu_dias');
   if(tIsenta===null || dias===null) return;
+
   let ir = 0.225;
   if(dias > 720) ir = 0.15;
   else if(dias > 360) ir = 0.175;
   else if(dias > 180) ir = 0.20;
 
   const tBrutaEquiv = (tIsenta / 100) / (1 - ir) * 100;
+
   let comparativoHtml = '';
   if(tCdb !== null && !isNaN(tCdb)) {
     const diferenca = tCdb - tBrutaEquiv;
@@ -941,8 +1044,10 @@ function calcGordon() {
   const g = parseVol('gg_g');
   const r = parseVol('gg_r');
   if(div===null || preco===null || g===null || r===null) return;
+
   const rPct = r / 100;
   const gPct = g / 100;
+
   if(rPct <= gPct) {
     showResult('res_gg', 'A taxa de desconto (r) deve ser estritamente maior que o crescimento esperado (g).', true);
     return;
@@ -952,6 +1057,7 @@ function calcGordon() {
   const precoJusto = divFuturo / (rPct - gPct);
   const dy = (div / preco) * 100;
   const upside = ((precoJusto / preco) - 1) * 100;
+
   showResult('res_gg', `
     <div class="result-grid">
       <div class="result-item">
@@ -979,8 +1085,10 @@ function calcMargens() {
   const cVar = parseVol('bk_custovar');
 
   if(rec===null || cmv===null || luc===null || fixos===null || preco===null || cVar===null) return;
+
   const mBruta = ((rec - cmv) / rec) * 100;
   const mLiquida = (luc / rec) * 100;
+  
   if(preco <= cVar) {
     showResult('res_bk', 'O preço de venda unitário precisa superar o custo variável unitário.', true);
     return;
@@ -1049,7 +1157,9 @@ function calcTabelas() {
   else if(anos >= 6) reg = 0.20;
   else if(anos >= 4) reg = 0.25;
   else if(anos >= 2) reg = 0.30;
+
   const recomendacao = reg < aliqMarginal ? 'REGRESSIVA' : 'PROGRESSIVA';
+
   showResult('res_tb', `
     <div class="result-grid">
       <div class="result-item">
@@ -1068,38 +1178,155 @@ function calcTabelas() {
   `);
 }
 
-/* ----- FETCH DIRETO ATUALIZADO -----
-   ATENÇÃO: Removido o cache-buster (_=timestamp) pois a Brapi
-   retornava ERRO 400 (Bad Request) ao receber parâmetros desconhecidos.
-*/
-async function fetchDireto(targetUrl) {
-  const res = await fetch(targetUrl);
-  if (!res.ok) throw new Error('Falha HTTP: ' + res.status);
-  return res.json();
+/* ----- HELPER: FETCH RESILIENTE PARA A BRAPI -----
+   Diagnóstico confirmado nos logs: o brapi.dev NÃO bloqueia por CORS
+   (as respostas chegam ao navegador, inclusive erros como 401) — então
+   fetch direto funciona. O que estava causando os 401 era o plano
+   gratuito rejeitando rajadas de requisições simultâneas (vários tickers
+   disparados ao mesmo tempo pareciam "não autorizados").
+   Estratégia:
+   1) fetch direto na Brapi.
+   2) Se a Brapi responder com 401/429 (limite de simultaneidade),
+      espera um instante e tenta de novo (1x), sem gastar proxy.
+   3) Só cai para o proxy (allorigins) se o fetch falhar de verdade
+      (erro de rede/CORS, sem nenhuma resposta do servidor).
+   Cache-buster (_=timestamp) evita respostas antigas em cache. */
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ----- HELPER GLOBAL DE TIMEOUT (AbortController) -----
+   Usado por todas as chamadas de rede do projeto (Brapi, Yahoo, AwesomeAPI,
+   BCB) para garantir que nenhuma requisição trave a UI indefinidamente.
+   Se o tempo (padrão 8s) expirar, a Promise rejeita com um erro claro
+   ('Timeout') que os try/catch de cada função tratam normalmente. */
+const DEFAULT_FETCH_TIMEOUT_MS = 12000;
+
+/* ----- HELPER: LISTA DE PROXIES CORS (REDUNDÂNCIA) -----
+   O allorigins.win, sozinho, se mostrou instável neste ambiente (timeouts
+   constantes acima de 8s nos logs de diagnóstico). Para não deixar a tela
+   em branco quando UM proxy está fora do ar/lento, tentamos uma lista de
+   proxies gratuitos em sequência — o primeiro que responder com sucesso
+   "ganha". Todos são serviços públicos e gratuitos, sem necessidade de token. */
+const CORS_PROXIES = [
+  (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+];
+
+// Tenta buscar `targetUrl` direto e, falhando, percorre CORS_PROXIES em
+// sequência até um responder OK. Retorna a Response já validada (res.ok).
+async function fetchWithProxies(targetUrl, { timeoutMs = DEFAULT_FETCH_TIMEOUT_MS, tryDirectFirst = true } = {}) {
+  let lastErr = null;
+
+  if (tryDirectFirst) {
+    try {
+      const res = await fetchWithTimeout(targetUrl, {}, timeoutMs);
+      if (res.ok) return res;
+      lastErr = new Error('Falha HTTP: ' + res.status);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+
+  for (const buildProxyUrl of CORS_PROXIES) {
+    try {
+      const proxyUrl = buildProxyUrl(targetUrl);
+      const res = await fetchWithTimeout(proxyUrl, {}, timeoutMs);
+      if (res.ok) return res;
+      lastErr = new Error('Proxy HTTP ' + res.status);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+
+  throw lastErr || new Error('Todas as fontes/proxies falharam para ' + targetUrl);
 }
 
-/* ----- LOGICA WIDGET IBOVESPA GLOBAL ----- */
-async function loadGlobalIbov() {
-  const dataContainer = document.getElementById('global-ibov-data');
-  if(!dataContainer) return;
+async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  // Promise.race como trava de segurança adicional: em alguns ambientes
+  // (proxies, service workers, certas versões de navegador) o
+  // AbortController.abort() não cancela de fato a conexão TCP subjacente,
+  // mesmo rejeitando a Promise do fetch corretamente do lado do JS. O
+  // Promise.race garante que o código SEMPRE segue adiante após timeoutMs,
+  // independente de a conexão de rede realmente morrer em background —
+  // ela só deixa de ser esperada.
+  const timeoutGuard = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error(`Timeout: a requisição excedeu ${timeoutMs / 1000}s (${url})`)), timeoutMs + 50);
+  });
+
   try {
-      const url = `https://brapi.dev/api/quote/^BVSP?token=${BRAPI_TOKEN}`;
-      const json = await fetchDireto(url);
-      if(json.results && json.results[0]){
-          const bova = json.results[0];
-          const isUp = bova.regularMarketChangePercent >= 0;
-          const color = isUp ? 'var(--green)' : 'var(--danger)';
-          dataContainer.innerHTML = `
-              <span style="font-weight: 800; color: var(--text); font-family: var(--mono);">${bova.regularMarketPrice.toLocaleString('pt-BR', {minimumFractionDigits: 2})} pts</span>
-              <span style="color: ${color}; font-weight: bold; margin-left: 8px;">${isUp ? '▲' : '▼'} ${Math.abs(bova.regularMarketChangePercent).toFixed(2)}%</span>
-          `;
-      }
-  } catch(e) {
-      dataContainer.innerHTML = '<span style="color: var(--danger);">Indisponível no momento</span>';
+    const res = await Promise.race([
+      fetch(url, { ...options, signal: controller.signal }),
+      timeoutGuard
+    ]);
+    return res;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error(`Timeout: a requisição excedeu ${timeoutMs / 1000}s (${url})`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
+// CORREÇÃO (Estratégia de Corrida de APIs): agora aceita um `timeoutMs`
+// opcional. Isso permite que quem está disputando uma corrida entre fontes
+// (ex: Brapi x Yahoo, ver loadMarketData) imponha um teto curto (ex: 4s) só
+// para essa chamada específica, sem afetar os outros usos de
+// fetchWithFallback no projeto (que continuam usando o timeout padrão de
+// 12s, definido em DEFAULT_FETCH_TIMEOUT_MS).
+async function fetchWithFallback(targetUrl, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) {
+  const withBust = (u) => u + (u.includes('?') ? '&' : '?') + '_=' + Date.now();
+
+  let res;
+  try {
+    res = await fetchWithTimeout(withBust(targetUrl), {}, timeoutMs);
+  } catch (networkErr) {
+    res = null;
+  }
+
+  if (res && (res.status === 401 || res.status === 429)) {
+    // Provável limite de requisições simultâneas do plano gratuito — espera e tenta 1x novamente
+    await sleep(900);
+    try {
+      res = await fetchWithTimeout(withBust(targetUrl), {}, timeoutMs);
+    } catch (e) {
+      res = null;
+    }
+  }
+
+  if (res && res.ok) {
+    const json = await res.json();
+    if (json && json.results) return json;
+  }
+
+  // CORREÇÃO (causa raiz dos 401 persistentes / possível token expirado do
+  // plano gratuito da Brapi): se a chamada direta continuar falhando (rede,
+  // 401/429 renitente ou formato inválido), percorremos a lista de
+  // proxies CORS gratuitos (CORS_PROXIES) em vez de depender de um único
+  // serviço (allorigins) que se mostrou instável neste ambiente.
+  let lastErr = new Error('Falha HTTP na Brapi' + (res ? ': ' + res.status : ''));
+  for (const buildProxyUrl of CORS_PROXIES) {
+    try {
+      const proxyUrl = buildProxyUrl(withBust(targetUrl));
+      const proxyRes = await fetchWithTimeout(proxyUrl, {}, timeoutMs);
+      if (!proxyRes.ok) { lastErr = new Error('Proxy HTTP ' + proxyRes.status); continue; }
+      const json = await proxyRes.json();
+      if (!json || !json.results) { lastErr = new Error('Formato de resposta inválido'); continue; }
+      return json;
+    } catch (proxyErr) {
+      lastErr = proxyErr;
+    }
+  }
+  throw lastErr;
+}
+
 /* ----- LOGICA SIMULADOR DINAMICO ----- */
+let simChart = null;
+
 function syncReinvestFromSlider() {
   document.getElementById('sim_reinvest_num').value = document.getElementById('sim_reinvest_slider').value;
 }
@@ -1110,21 +1337,299 @@ function syncReinvestFromNumber() {
   }
 }
 
-/* ----- MODO AUTOMÁTICO/MANUAL DO SIMULADOR ----- */
+/* ----- CAMPO DE BUSCA/LUPA DO SIMULADOR AUTOMÁTICO -----
+   Substitui o antigo <select> por um input de texto com dropdown
+   filtrável em tempo real, cobrindo ações/índices, câmbio/cripto e
+   renda fixa (as 3 fontes de dados do projeto). O <input type="hidden">
+   #sim_ticker_auto mantém o MESMO id usado por fetchAssetDataForSimulator(),
+   então nenhuma outra lógica do simulador precisa mudar. */
+const SIM_TICKER_OPTIONS = [
+  { value: '^BVSP',  label: '^BVSP — Ibovespa',            group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'PETR4',  label: 'PETR4 — Petrobras',            group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'VALE3',  label: 'VALE3 — Vale',                 group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'ITUB4',  label: 'ITUB4 — Itaú Unibanco',        group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'BBDC4',  label: 'BBDC4 — Bradesco',             group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'BBAS3',  label: 'BBAS3 — Banco do Brasil',      group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'MGLU3',  label: 'MGLU3 — Magazine Luiza',       group: 'Ações e Índice (Brapi / Yahoo Finance)' },
+  { value: 'USDBRL', label: 'USD-BRL — Dólar',              group: 'Câmbio e Cripto (AwesomeAPI)' },
+  { value: 'EURBRL', label: 'EUR-BRL — Euro',               group: 'Câmbio e Cripto (AwesomeAPI)' },
+  { value: 'BTCBRL', label: 'BTC-BRL — Bitcoin',            group: 'Câmbio e Cripto (AwesomeAPI)' },
+  { value: 'SELIC',  label: 'Selic Meta (% a.a.)',          group: 'Renda Fixa (Banco Central — SGS)' },
+  { value: 'CDI',    label: 'CDI (% a.a.)',                 group: 'Renda Fixa (Banco Central — SGS)' },
+  { value: 'IPCA',   label: 'IPCA acumulado 12m (% a.a.)',  group: 'Renda Fixa (Banco Central — SGS)' },
+  { value: 'IGPM',   label: 'IGP-M anualizado (% a.a.)',    group: 'Renda Fixa (Banco Central — SGS)' }
+];
+
+function filterSimTickerOptions() {
+  const searchEl = document.getElementById('sim_ticker_search');
+  const dropdown = document.getElementById('sim_ticker_dropdown');
+  if (!searchEl || !dropdown) return;
+
+  // CORREÇÃO: soma a lista estática original + os ativos que o usuário
+  // adicionou via botão '+' na grade de mercado (persistidos em
+  // localStorage), convertidos para o mesmo formato { value, label, group }.
+  const dynamicOptions = getCustomTickers().map(t => {
+    let value, group;
+    if (t.type === 'crypto' || t.type === 'currency') {
+      value = t.id + 'BRL'; // ex: ETHBRL, casa com AWESOME_PAIRS/classifyTicker
+      group = 'Câmbio e Cripto (AwesomeAPI)';
+    } else if (t.type === 'index') {
+      value = t.id;
+      group = 'Ações e Índice (Brapi / Yahoo Finance)';
+    } else {
+      value = t.id;
+      group = 'Ações e Índice (Brapi / Yahoo Finance)';
+    }
+    return { value, label: `${t.id} — ${t.label}`, group, custom: true };
+  });
+
+  // Evita duplicar ativos que já existem na lista estática (ex: usuário
+  // "readicionou" PETR4 pela grade, que já está em SIM_TICKER_OPTIONS).
+  const merged = [...SIM_TICKER_OPTIONS];
+  dynamicOptions.forEach(opt => {
+    if (!merged.some(o => o.value === opt.value)) merged.push(opt);
+  });
+
+  const q = searchEl.value.trim().toLowerCase();
+  const matches = merged.filter(o =>
+    !q || o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)
+  );
+
+  if (!matches.length) {
+    dropdown.innerHTML = '<div class="opt" style="opacity:.6;cursor:default;">Nenhum ativo encontrado</div>';
+  } else {
+    let lastGroup = null;
+    dropdown.innerHTML = matches.map(o => {
+      let groupHtml = '';
+      if (o.group !== lastGroup) {
+        groupHtml = `<div class="opt-group">${o.group}</div>`;
+        lastGroup = o.group;
+      }
+      const safeLabel = o.label.replace(/'/g, "\\'");
+      return groupHtml + `<div class="opt" onmousedown="selectSimTicker('${o.value}')">${safeLabel}</div>`;
+    }).join('');
+  }
+  dropdown.style.display = 'block';
+}
+
+function hideSimTickerDropdown() {
+  const dropdown = document.getElementById('sim_ticker_dropdown');
+  if (dropdown) dropdown.style.display = 'none';
+}
+
+// Ao clicar numa opção do dropdown: preenche o input oculto (que o resto
+// do código já usa) e dispara o carregamento dos dados em background,
+// sem travar a interface (fetchAssetDataForSimulator já é assíncrono).
+function selectSimTicker(value) {
+  const opt = SIM_TICKER_OPTIONS.find(o => o.value === value);
+  const hidden = document.getElementById('sim_ticker_auto');
+  const searchEl = document.getElementById('sim_ticker_search');
+  if (hidden) hidden.value = value;
+  if (searchEl) searchEl.value = opt ? opt.label : value;
+  hideSimTickerDropdown();
+  fetchAssetDataForSimulator();
+}
+
+/* ----- BOTÃO '+' NA GRADE DE MERCADO (CUSTOMIZAÇÃO LOCAL) -----
+   Permite ao usuário adicionar tickers extras (ex: 'WEGE3') na grade de
+   monitoramento. A lista fica salva em localStorage e é somada aos ativos
+   padrão toda vez que loadMarketData() é executada. */
+const CUSTOM_TICKERS_KEY = 'investhub_custom_tickers';
+
+/* ----- TRIAGEM INTELIGENTE POR TIPO DE ATIVO -----
+   Intercepta o ticker digitado pelo usuário no botão '+' e decide, de
+   forma determinística, qual fonte de dados deve atendê-lo:
+     - Criptomoedas/Câmbio -> AwesomeAPI (evita o 401 do plano gratuito da
+       Brapi/Yahoo para esses ativos, causa raiz do card vazio de Ethereum).
+     - Índices conhecidos -> mapeados para o símbolo correto do Yahoo
+       Finance / Brapi (ex: IBOV -> ^BVSP).
+     - Qualquer outra coisa -> tratado como ação comum da B3. */
+const CRYPTO_TICKERS = ['BTC','ETH','SOL','ADA','XRP','LTC','DOGE','BNB','DOT','MATIC','AVAX','LINK','TRX','SHIB'];
+const CRYPTO_NAMES = { BTC:'Bitcoin', ETH:'Ethereum', SOL:'Solana', ADA:'Cardano', XRP:'XRP', LTC:'Litecoin', DOGE:'Dogecoin', BNB:'Binance Coin', DOT:'Polkadot', MATIC:'Polygon', AVAX:'Avalanche', LINK:'Chainlink', TRX:'TRON', SHIB:'Shiba Inu' };
+const CURRENCY_TICKERS = ['USD','EUR','GBP','JPY','ARS','CAD','AUD','CHF','CNY'];
+const CURRENCY_NAMES = { USD:'Dólar Americano', EUR:'Euro', GBP:'Libra Esterlina', JPY:'Iene Japonês', ARS:'Peso Argentino', CAD:'Dólar Canadense', AUD:'Dólar Australiano', CHF:'Franco Suíço', CNY:'Yuan Chinês' };
+// O usuário costuma digitar o NOME do ativo (ex: "Ethereum", "Dólar") em vez
+// do código (ex: "ETH", "USD") — sem isso, classifyTicker caía no fallback
+// de ação B3 comum e o card ficava com badge errado ("B3") e "Indisponível"
+// pra sempre, mesmo a AwesomeAPI tendo o par ETH-BRL disponível.
+const CRYPTO_NAME_ALIASES = {
+  BITCOIN:'BTC', ETHEREUM:'ETH', ETHER:'ETH', SOLANA:'SOL', CARDANO:'ADA', RIPPLE:'XRP',
+  LITECOIN:'LTC', DOGECOIN:'DOGE', BINANCECOIN:'BNB', POLKADOT:'DOT', POLYGON:'MATIC',
+  AVALANCHE:'AVAX', CHAINLINK:'LINK', TRON:'TRX', SHIBAINU:'SHIB'
+};
+const CURRENCY_NAME_ALIASES = {
+  DOLAR:'USD', DOLARAMERICANO:'USD', USDOLAR:'USD', EURO:'EUR', LIBRA:'GBP', LIBRAESTERLINA:'GBP',
+  IENE:'JPY', IENEJAPONES:'JPY', PESOARGENTINO:'ARS', DOLARCANADENSE:'CAD',
+  DOLARAUSTRALIANO:'AUD', FRANCOSUICO:'CHF', YUAN:'CNY', YUANCHINES:'CNY'
+};
+// Remove acentos para casar "Dólar" com "DOLAR", "Cardano" com "CARDANO" etc.
+function normalizeAssetName(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+// Índices conhecidos -> símbolo Yahoo/Brapi correto (chave sempre em maiúsculas)
+const INDEX_TICKER_MAP = {
+  'IBOV': { yahoo: '^BVSP', brapi: '%5EBVSP', label: 'Ibovespa' },
+  '^BVSP': { yahoo: '^BVSP', brapi: '%5EBVSP', label: 'Ibovespa' },
+  'BVSP': { yahoo: '^BVSP', brapi: '%5EBVSP', label: 'Ibovespa' },
+  'IFIX': { yahoo: 'IFIX.SA', brapi: 'IFIX', label: 'Índice de FIIs (IFIX)' },
+  'SMLL': { yahoo: 'SMLL.SA', brapi: 'SMLL', label: 'Small Caps (SMLL)' },
+  'IDIV': { yahoo: 'IDIV.SA', brapi: 'IDIV', label: 'Dividendos (IDIV)' }
+};
+
+// Classifica um texto digitado pelo usuário em { type, id, label, badge, awesomePair? }
+function classifyTicker(rawInput) {
+  const val = String(rawInput || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!val) return null;
+
+  // Formato explícito PAR-COTAÇÃO (ex: ETH-BRL, USD-EUR)
+  if (val.includes('-')) {
+    const [base, quote] = val.split('-');
+    const q = quote || 'BRL';
+    if (CRYPTO_TICKERS.includes(base)) {
+      return { type: 'crypto', id: base, awesomePair: `${base}-${q}`, label: `${CRYPTO_NAMES[base] || base} / ${q === 'BRL' ? 'Real Brasileiro' : q}`, badge: 'CRIPTO' };
+    }
+    if (CURRENCY_TICKERS.includes(base)) {
+      return { type: 'currency', id: base, awesomePair: `${base}-${q}`, label: `${CURRENCY_NAMES[base] || base} / ${q === 'BRL' ? 'Real Brasileiro' : q}`, badge: 'CÂMBIO' };
+    }
+  }
+
+  if (INDEX_TICKER_MAP[val]) {
+    const idx = INDEX_TICKER_MAP[val];
+    return { type: 'index', id: idx.yahoo, brapiTicker: idx.brapi, label: idx.label, badge: 'ÍNDICE' };
+  }
+
+  if (CRYPTO_TICKERS.includes(val)) {
+    return { type: 'crypto', id: val, awesomePair: `${val}-BRL`, label: `${CRYPTO_NAMES[val] || val} / Real Brasileiro`, badge: 'CRIPTO' };
+  }
+
+  if (CURRENCY_TICKERS.includes(val)) {
+    return { type: 'currency', id: val, awesomePair: `${val}-BRL`, label: `${CURRENCY_NAMES[val] || val} / Real Brasileiro`, badge: 'CÂMBIO' };
+  }
+
+  // Nome por extenso (ex: "Ethereum", "Dólar", "Bitcoin") em vez do código —
+  // normaliza acentos/espaços e resolve via alias antes do fallback B3.
+  const normalized = normalizeAssetName(rawInput);
+  if (CRYPTO_NAME_ALIASES[normalized]) {
+    const code = CRYPTO_NAME_ALIASES[normalized];
+    return { type: 'crypto', id: code, awesomePair: `${code}-BRL`, label: `${CRYPTO_NAMES[code] || code} / Real Brasileiro`, badge: 'CRIPTO' };
+  }
+  if (CURRENCY_NAME_ALIASES[normalized]) {
+    const code = CURRENCY_NAME_ALIASES[normalized];
+    return { type: 'currency', id: code, awesomePair: `${code}-BRL`, label: `${CURRENCY_NAMES[code] || code} / Real Brasileiro`, badge: 'CÂMBIO' };
+  }
+
+  // Padrão: ação comum da B3 (ex: PETR4, WEGE3, BBAS3...)
+  return { type: 'stock', id: val, label: val, badge: 'B3' };
+}
+
+function getCustomTickers() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_TICKERS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    // Migração 1: versões antigas do projeto salvavam apenas a string do
+    // ticker (ex: "WEGE3"). Reclassificamos automaticamente para o novo
+    // formato tipado, sem perder o que o usuário já tinha salvo.
+    let changed = false;
+    const result = arr.map(item => {
+      if (typeof item === 'string') { changed = true; return classifyTicker(item); }
+      return item;
+    }).filter(Boolean).map(item => {
+      // Migração 2: entradas salvas como ação B3 (ex: "ETHEREUM" digitado
+      // por extenso antes de existir o reconhecimento por nome) são
+      // corrigidas para o tipo real (cripto/câmbio) — sem isso o card
+      // ficava "Indisponível" para sempre, mesmo depois do fix.
+      if (item.type === 'stock') {
+        const reclass = classifyTicker(item.label || item.id);
+        if (reclass && reclass.type !== 'stock') { changed = true; return reclass; }
+      }
+      return item;
+    });
+    if (changed) saveCustomTickers(result);
+    return result;
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveCustomTickers(arr) {
+  try {
+    localStorage.setItem(CUSTOM_TICKERS_KEY, JSON.stringify(arr));
+  } catch (e) {
+    console.error('Falha ao salvar tickers customizados no localStorage', e);
+  }
+}
+
+function toggleAddTickerInput() {
+  const input = document.getElementById('add_ticker_input');
+  if (!input) return;
+  const showing = input.style.display !== 'none';
+  input.style.display = showing ? 'none' : 'inline-block';
+  if (!showing) input.focus();
+}
+
+// CORREÇÃO CRÍTICA: esta função estava corrompida (faltava o cabeçalho e a
+// linha `const input = e.target;`), o que fazia o código cair direto no
+// escopo global do script. Resultado: `ReferenceError: input is not defined`
+// disparava assim que a página carregava e INTERROMPIA a execução de todo o
+// restante do arquivo — por isso `let modoSimulador` e `let
+// AWESOME_PAIR_BY_SYMBOL` (declarados mais abaixo) nunca chegavam a ser
+// inicializados, quebrando os botões Automático/Manual do Simulador e o
+// "Atualizar Dados" do Mercado em Tempo Real, mesmo sem nenhuma relação
+// direta entre essas partes do código.
+function handleAddTickerKey(e) {
+  if (e.key !== 'Enter') return;
+  const input = e.target;
+  const val = input.value.trim();
+  if (!val) return;
+
+  const classified = classifyTicker(val);
+  if (!classified) return;
+
+  const list = getCustomTickers();
+  const alreadyExists = list.some(t => t.type === classified.type && t.id === classified.id);
+  if (!alreadyExists) {
+    list.push(classified);
+    saveCustomTickers(list);
+  }
+
+  // Limpa qualquer estado de "excluído" para este ativo antes de recarregar
+  // — sem isso, ETH/BTC excluídos uma vez nunca mais voltavam a aparecer,
+  // mesmo com o fetch funcionando perfeitamente.
+  const hidden = getHiddenAssets();
+  const stillHidden = hidden.filter(s => s !== classified.label && s !== classified.id);
+  if (stillHidden.length !== hidden.length) {
+    saveHiddenAssets(stillHidden);
+  }
+
+  input.value = '';
+  input.style.display = 'none';
+  // Recarrega a grade imediatamente para instanciar o novo card na tela,
+  // já roteado para a fonte de dados correta (Awesome/Yahoo/Brapi).
+  loadMarketData();
+}
+
+
+/* ----- MODO AUTOMÁTICO/MANUAL DO SIMULADOR (reaproveita dados da Brapi) ----- */
+let modoSimulador = 'manual';
+// Inicializa a UI do Simulador no modo Manual assim que a variável já existe
+setModoSimulador('manual');
+
 function setModoSimulador(modo) {
-  modoSimulador = modo;
+  let modoSimulador = modo;
   const btnAuto = document.getElementById('btn_modo_auto');
   const btnManual = document.getElementById('btn_modo_manual');
   const fieldTicker = document.getElementById('field_sim_ticker');
   const inputVal = document.getElementById('sim_valorizacao');
   const inputDy = document.getElementById('sim_dy');
+
   if (modo === 'auto') {
     btnAuto.style.background = 'var(--green-dim)';
     btnAuto.style.color = 'var(--green)';
     btnAuto.style.borderColor = 'rgba(0,230,118,0.5)';
     btnManual.style.background = 'transparent';
     btnManual.style.color = 'var(--blue)';
-    fieldTicker.style.display = 'block';
+    fieldTicker.style.display = 'flex';
     inputVal.readOnly = true;
     inputDy.readOnly = true;
     inputVal.style.opacity = '0.7';
@@ -1143,113 +1648,238 @@ function setModoSimulador(modo) {
   }
 }
 
-/* FUNÇÕES DE PESQUISA INTELIGENTE (BRAPI) E RENDA FIXA */
-async function debounceSearchAsset() {
-    clearTimeout(simSearchTimeout);
-    const query = document.getElementById('sim_search_input').value.trim().toUpperCase();
-    const resultsDiv = document.getElementById('sim_search_results');
-    
-    if (query.length < 2) {
-        resultsDiv.style.display = 'none';
-        return;
+// Helper: busca cotação e histórico via Yahoo Finance, usado para o Ibovespa
+// (a Brapi free retorna 401 pra índice) e como reforço para qualquer ticker.
+// Yahoo bloqueia CORS para chamadas diretas do navegador, então passamos
+// pelo mesmo proxy allorigins já usado no restante do projeto.
+async function fetchYahooHistorical(symbol, range = '1y', interval = '1mo', timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) {
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&_=${Date.now()}`;
+  // Percorre a lista de proxies CORS (não só allorigins) — o Yahoo bloqueia
+  // CORS direto do navegador, então SEMPRE precisamos de proxy aqui.
+  // `timeoutMs` é configurável para permitir a Estratégia de Corrida de APIs
+  // (loadMarketData): quando o Yahoo está correndo contra a Brapi, cada
+  // tentativa de proxy tem um teto curto (ex: 4s) para não travar a UI.
+  let res = null, lastErr = null;
+  for (const buildProxyUrl of CORS_PROXIES) {
+    try {
+      res = await fetchWithTimeout(buildProxyUrl(yahooUrl), {}, timeoutMs);
+      if (res.ok) break;
+      lastErr = new Error('Proxy HTTP ' + res.status);
+      res = null;
+    } catch (e) {
+      lastErr = e;
+      res = null;
     }
-
-    simSearchTimeout = setTimeout(async () => {
-        try {
-            resultsDiv.style.display = 'block';
-            resultsDiv.innerHTML = '<div style="padding: 10px; color: var(--muted);">Buscando na B3...</div>';
-            
-            const url = `https://brapi.dev/api/quote/list?search=${query}&token=${BRAPI_TOKEN}`;
-            const res = await fetchDireto(url);
-            const stocks = res.stocks || [];
-
-            if (stocks.length === 0) {
-                resultsDiv.innerHTML = '<div style="padding: 10px; color: var(--muted);">Ativo não encontrado.</div>';
-                return;
-            }
-
-            resultsDiv.innerHTML = stocks.slice(0, 7).map(stock => `
-                <div style="padding: 12px 10px; cursor: pointer; border-bottom: 1px solid var(--glass-border); color: var(--text);" 
-                     onclick="selectAssetSim('${stock.stock}')" 
-                     onmouseover="this.style.background='var(--glass)'" 
-                     onmouseout="this.style.background='transparent'">
-                    <strong style="color:var(--blue);">${stock.stock}</strong> - ${stock.name}
-                </div>
-            `).join('');
-        } catch (err) {
-            resultsDiv.innerHTML = '<div style="padding: 10px; color: var(--danger);">Erro na busca.</div>';
-        }
-    }, 500);
+  }
+  if (!res) throw lastErr || new Error('Falha ao buscar Yahoo Finance via proxies');
+  const json = await res.json();
+  const result = json.chart && json.chart.result && json.chart.result[0];
+  if (!result || !result.meta) throw new Error('Resposta inválida da Yahoo Finance');
+  const price = result.meta.regularMarketPrice;
+  const timestamps = (result.timestamp || []);
+  const closesRaw = (result.indicators && result.indicators.quote && result.indicators.quote[0] && result.indicators.quote[0].close) || [];
+  const points = timestamps
+    .map((t, i) => ({ x: t * 1000, y: closesRaw[i] }))
+    .filter(p => p.y !== null && p.y !== undefined)
+    .sort((a, b) => a.x - b.x);
+  const closes = closesRaw.filter(v => v !== null);
+  let changePct = 0;
+  if (closes.length > 1) {
+    changePct = ((closes[closes.length - 1] / closes[0]) - 1) * 100;
+  } else if (result.meta.chartPreviousClose) {
+    changePct = ((price - result.meta.chartPreviousClose) / result.meta.chartPreviousClose) * 100;
+  }
+  return { price, changePct, points };
 }
 
-function selectAssetSim(ticker) {
-    document.getElementById('sim_search_input').value = ticker;
-    document.getElementById('sim_search_results').style.display = 'none';
-    document.getElementById('sim_renda_fixa').value = ''; 
-    fetchAssetDataForSimulator(ticker);
+// Helper: busca cotação e histórico diário (365 dias) na AwesomeAPI para
+// calcular a valorização anualizada real de câmbio/cripto.
+//
+// BUG CORRIGIDO: o código anterior assumia que json[0] era sempre o dado
+// mais recente e json[length-1] o mais antigo, confiando cegamente na
+// ORDEM DE POSIÇÃO do array retornado pela API. Essa suposição é frágil
+// (a AwesomeAPI não garante contratualmente a ordenação, e o volume de
+// candles de 365 dias pode vir incompleto/fora de ordem para pares menos
+// líquidos), o que gerava inversões silenciosas do cálculo e valorizações
+// negativas ilógicas — exatamente o sintoma relatado para BTCBRL.
+// Agora ordenamos explicitamente pelo campo `timestamp` de cada item,
+// então pegamos o primeiro e o último da lista JÁ ORDENADA, o que torna
+// o cálculo correto independentemente da ordem em que a API responde.
+async function fetchAwesomeHistorical(pair) {
+  const url = `https://economia.awesomeapi.com.br/json/daily/${pair}/365?_=${Date.now()}`;
+  const res = await fetchWithTimeout(url);
+  if (!res.ok) throw new Error('Falha HTTP: ' + res.status);
+  const json = await res.json();
+  if (!Array.isArray(json) || json.length === 0) throw new Error('Resposta vazia da AwesomeAPI');
+
+  // Normaliza e filtra apenas registros com timestamp e bid numéricos válidos
+  const registros = json
+    .map(item => ({ ts: parseInt(item.timestamp, 10), bid: parseFloat(item.bid) }))
+    .filter(item => Number.isFinite(item.ts) && Number.isFinite(item.bid) && item.bid > 0);
+
+  if (registros.length === 0) throw new Error('Nenhum registro válido retornado pela AwesomeAPI');
+
+  // Ordena explicitamente do mais antigo → mais recente pelo timestamp real
+  registros.sort((a, b) => a.ts - b.ts);
+
+  const maisAntigo = registros[0].bid;
+  const mostRecente = registros[registros.length - 1].bid;
+
+  let changePct = 0;
+  if (maisAntigo > 0) changePct = ((mostRecente / maisAntigo) - 1) * 100;
+  return { price: mostRecente, changePct };
 }
 
-function applyRendaFixaSim() {
-    const val = document.getElementById('sim_renda_fixa').value;
-    if (val) {
-        document.getElementById('sim_search_input').value = ''; 
-        document.getElementById('sim_valorizacao').value = val;
-        document.getElementById('sim_dy').value = '0';
-        document.getElementById('sim_auto_status').innerText = '✓ Benchmark de Renda Fixa selecionado (Sem Dividendos).';
+// Códigos das séries do SGS/BCB usados nos indicadores de Renda Fixa
+// (documentação oficial: https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados)
+const BCB_SERIES = {
+  SELIC: { code: 432,   label: 'Selic Meta' },
+  CDI:   { code: 4392,  label: 'CDI (acum. mês, anualizado)' },
+  IPCA:  { code: 13522, label: 'IPCA acumulado 12 meses' },
+  IGPM:  { code: 189,   label: 'IGP-M mensal' }
+};
+
+async function fetchBcbSgs(code) {
+  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/1?formato=json`;
+  const withBust = url + '&_=' + Date.now();
+  try {
+    const res = await fetchWithTimeout(withBust);
+    if (!res.ok) throw new Error('Falha HTTP: ' + res.status);
+    const json = await res.json();
+    if (!Array.isArray(json) || !json[0]) throw new Error('Resposta vazia');
+    return parseFloat(String(json[0].valor).replace(',', '.'));
+  } catch (networkErr) {
+    // fallback via proxies (não só allorigins), caso o BCB não libere CORS
+    // neste ambiente específico ou o primeiro proxy esteja instável
+    let lastErr = networkErr;
+    for (const buildProxyUrl of CORS_PROXIES) {
+      try {
+        const proxyRes = await fetchWithTimeout(buildProxyUrl(withBust));
+        if (!proxyRes.ok) { lastErr = new Error('Proxy HTTP ' + proxyRes.status); continue; }
+        const json = await proxyRes.json();
+        if (!Array.isArray(json) || !json[0]) { lastErr = new Error('Resposta vazia via proxy'); continue; }
+        return parseFloat(String(json[0].valor).replace(',', '.'));
+      } catch (proxyErr) {
+        lastErr = proxyErr;
+      }
     }
+    throw lastErr;
+  }
 }
 
-async function fetchAssetDataForSimulator(ticker) {
+// Sanitiza a taxa anualizada do IGP-M (bug crítico corrigido): por ser um
+// indexador de inflação/renda fixa usado em projeções de LONGO PRAZO no
+// simulador, uma taxa negativa OU anormalmente baixa (deflações mensais
+// recentes do índice distorcem o anualizado por juros compostos, podendo
+// jogá-lo bem abaixo do que qualquer assessor consideraria razoável para
+// projeção de longo prazo) distorce completamente a projeção.
+// PISO DE SEGURANÇA: se a taxa anualizada calculada (vinda da API BCB/SGS)
+// ficar ABAIXO DE 2% a.a. — não só quando fica negativa — usamos uma média
+// histórica de mercado de longo prazo como piso, em vez do valor pontual
+// (que pode estar deprimido por deflações isoladas recentes do índice).
+const IGPM_FALLBACK_ANUAL = 4.5; // % a.a. — média histórica de mercado de longo prazo (piso de segurança)
+const IGPM_PISO_MINIMO = 2; // % a.a. — abaixo disso, o valor pontual é considerado não-representativo
+function sanitizeIgpmAnual(taxaAnualizada) {
+  if (!Number.isFinite(taxaAnualizada) || taxaAnualizada < IGPM_PISO_MINIMO) {
+    return IGPM_FALLBACK_ANUAL;
+  }
+  return taxaAnualizada;
+}
+
+async function fetchAssetDataForSimulator() {
+  const ticker = document.getElementById('sim_ticker_auto').value;
   const statusEl = document.getElementById('sim_auto_status');
   const inputVal = document.getElementById('sim_valorizacao');
   const inputDy = document.getElementById('sim_dy');
 
   if (!ticker) return;
-  if (modoSimulador === 'manual') return;
   statusEl.innerText = 'Buscando dados de ' + ticker + '…';
-  
-  const url = `https://brapi.dev/api/quote/${ticker}?range=1y&interval=1mo&fundamental=true&dividends=true&token=${BRAPI_TOKEN}`;
 
-  let data = null;
+  // IMPORTANTE: parseVol() espera formato brasileiro (vírgula decimal),
+  // então todo valor gravado nos campos abaixo passa por
+  // toFixed(2).replace('.', ',') — nunca gravar com ponto decimal aqui,
+  // senão o simulador volta a gerar números astronômicos (bug já corrigido
+  // em sessão anterior).
+  const setFields = (valorizacaoAnual, dy) => {
+    inputVal.value = valorizacaoAnual.toFixed(2).replace('.', ',');
+    inputDy.value = dy.toFixed(2).replace('.', ',');
+  };
+
   try {
-    const json = await fetchDireto(url);
-    if (json.results && json.results[0]) data = json.results[0];
+    // ---- Renda Fixa (Selic, CDI, IPCA, IGP-M) via BCB/SGS ----
+    if (BCB_SERIES[ticker]) {
+      const serie = BCB_SERIES[ticker];
+      let taxa = await fetchBcbSgs(serie.code);
+      // IGP-M vem como taxa mensal (% a.m.) — anualiza por juros compostos
+      if (ticker === 'IGPM') {
+        taxa = (Math.pow(1 + taxa / 100, 12) - 1) * 100;
+        // BUG CRÍTICO CORRIGIDO: taxa anualizada negativa (por deflação
+        // pontual do índice) quebrava as projeções de longo prazo do
+        // simulador de renda fixa — sanitizamos com um piso positivo.
+        taxa = sanitizeIgpmAnual(taxa);
+      }
+      // Renda fixa: modelamos como 100% de rendimento via "Dividend Yield"
+      // (juros/renda recebida periodicamente), sem valorização de preço.
+      setFields(0, taxa);
+      statusEl.innerText = `✓ ${serie.label}: ${taxa.toFixed(2).replace('.', ',')}% a.a. · ` + new Date().toLocaleTimeString('pt-BR');
+      return;
+    }
+
+    // ---- Câmbio e Cripto via AwesomeAPI ----
+    // CORREÇÃO: antes só existiam 3 pares fixos (USDBRL/EURBRL/BTCBRL), então
+    // qualquer ativo adicionado dinamicamente pelo botão '+' (ex: ETHBRL,
+    // vindo da sincronização com o simulador) caía no fallback de ação B3 lá
+    // embaixo e quebrava com 404 na Brapi. Agora qualquer ticker no formato
+    // XXXBRL cujo prefixo seja uma cripto/moeda conhecida (CRYPTO_TICKERS/
+    // CURRENCY_TICKERS, a mesma lista usada na grade de mercado) é roteado
+    // para a AwesomeAPI automaticamente — sem precisar cadastrar par por par.
+    const cryptoCurrencyMatch = ticker.match(/^([A-Z]+)BRL$/);
+    if (cryptoCurrencyMatch && (CRYPTO_TICKERS.includes(cryptoCurrencyMatch[1]) || CURRENCY_TICKERS.includes(cryptoCurrencyMatch[1]))) {
+      const base = cryptoCurrencyMatch[1];
+      const { changePct } = await fetchAwesomeHistorical(`${base}-BRL`);
+      // Câmbio/cripto não pagam dividendos — toda a "renda" vem da valorização do preço.
+      setFields(changePct, 0);
+      statusEl.innerText = '✓ Dados de ' + ticker + ' carregados (AwesomeAPI) · ' + new Date().toLocaleTimeString('pt-BR');
+      return;
+    }
+
+    // ---- Ibovespa via Yahoo Finance (a Brapi free não libera esse índice) ----
+    if (ticker === '^BVSP') {
+      const { changePct } = await fetchYahooHistorical('^BVSP');
+      setFields(changePct, 0);
+      statusEl.innerText = '✓ Dados do Ibovespa carregados (Yahoo Finance) · ' + new Date().toLocaleTimeString('pt-BR');
+      return;
+    }
+
+    // ---- Ações via Brapi (funciona no plano gratuito) ----
+    const BRAPI_TOKEN = 'mwu6gDyNoxyUhqmHoE5F6w';
+    const url = `https://brapi.dev/api/quote/${ticker}?range=1y&interval=1mo&fundamental=true&token=${BRAPI_TOKEN}`;
+    const json = await fetchWithFallback(url);
+    const data = json.results && json.results[0];
+    if (!data) throw new Error('Sem resultados para ' + ticker);
+
+    let valorizacaoAnual = data.regularMarketChangePercent || 0;
+    const hist = data.historicalDataPrice;
+    if (hist && hist.length > 1) {
+      const primeiro = hist[0].close;
+      const ultimo = hist[hist.length - 1].close;
+      if (primeiro > 0) valorizacaoAnual = ((ultimo / primeiro) - 1) * 100;
+    }
+
+    let dy = 0;
+    if (data.dividendsData && data.dividendsData.cashDividends && data.dividendsData.cashDividends.length) {
+      const totalDivs = data.dividendsData.cashDividends.reduce((acc, d) => acc + (d.rate || 0), 0);
+      dy = data.regularMarketPrice ? (totalDivs / data.regularMarketPrice) * 100 : 0;
+    } else if (data.defaultKeyStatistics && data.defaultKeyStatistics.dividendYield) {
+      dy = data.defaultKeyStatistics.dividendYield * 100;
+    }
+
+    setFields(valorizacaoAnual, dy);
+    statusEl.innerText = '✓ Dados de ' + ticker + ' carregados · ' + new Date().toLocaleTimeString('pt-BR');
   } catch (e) {
     console.error(e);
-  }
-
-  if (!data) {
     statusEl.innerText = '⚠️ Não foi possível buscar dados ao vivo. Preencha manualmente ou tente novamente.';
-    return;
   }
-  if (modoSimulador === 'manual') return;
-
-  let valorizacaoAnual = data.regularMarketChangePercent || 0;
-  const hist = data.historicalDataPrice;
-  if (hist && hist.length > 1) {
-    const primeiro = hist[0].close;
-    const ultimo = hist[hist.length - 1].close;
-    if (primeiro > 0) valorizacaoAnual = ((ultimo / primeiro) - 1) * 100;
-  }
-
-  let dy = 0;
-  const cashDivs = data.dividendsData && data.dividendsData.cashDividends;
-  if (cashDivs && cashDivs.length) {
-    const umAnoAtras = Date.now() - 365 * 24 * 60 * 60 * 1000;
-    const totalDivs = cashDivs
-      .filter(d => !d.paymentDate || new Date(d.paymentDate).getTime() >= umAnoAtras)
-      .reduce((acc, d) => acc + (d.rate || 0), 0);
-    dy = data.regularMarketPrice ? (totalDivs / data.regularMarketPrice) * 100 : 0;
-  }
-  if ((!dy || dy === 0) && data.defaultKeyStatistics && data.defaultKeyStatistics.dividendYield) {
-    dy = data.defaultKeyStatistics.dividendYield * 100;
-  }
-
-  inputVal.value = valorizacaoAnual.toFixed(2);
-  inputDy.value = dy.toFixed(2);
-  statusEl.innerText = dy > 0
-    ? '✓ Dados de ' + ticker + ' carregados · ' + new Date().toLocaleTimeString('pt-BR')
-    : '✓ Valorização carregada · DY não disponível na Brapi para este ativo, ajuste manualmente se necessário.';
 }
 
 function calcSimuladorLongoPrazo() {
@@ -1261,6 +1891,7 @@ function calcSimuladorLongoPrazo() {
   const pReinvest = parseFloat(document.getElementById('sim_reinvest_num').value) / 100;
 
   if(vIni===null || aporte===null || anos===null || valAnual===null || dyAnual===null) return;
+
   const mTotais = anos * 12;
   const tValMensal = Math.pow(1 + (valAnual/100), 1/12) - 1;
   const tDyMensal = Math.pow(1 + (dyAnual/100), 1/12) - 1;
@@ -1272,6 +1903,7 @@ function calcSimuladorLongoPrazo() {
   let xLabels = [];
   let dataPatrimonio = [];
   let dataAportes = [];
+
   for(let m=1; m<=mTotais; m++) {
     const divMes = saldo * tDyMensal;
     const divReinvestido = divMes * pReinvest;
@@ -1281,6 +1913,7 @@ function calcSimuladorLongoPrazo() {
     saldo += divReinvestido + aporte;
     saldo = saldo * (1 + tValMensal);
     tAportes += aporte;
+
     if(m % 12 === 0 || m === 1 || m === mTotais) {
       xLabels.push(`Ano ${Math.ceil(m/12)}`);
       dataPatrimonio.push(Math.round(saldo));
@@ -1360,179 +1993,538 @@ function calcSimuladorLongoPrazo() {
   }, 60);
 }
 
-/* ----- LOGICA MERCADO EM TEMPO REAL ----- */
-function renderAssetCard(grid, symbol, name, price, change, badge, historyPoints) {
-  const isUp = change > 0;
-  const isDown = change < 0;
-  const cls = isUp ? 'up' : (isDown ? 'down' : 'flat');
-  const sign = isUp ? '▲' : (isDown ? '▼' : '■');
-  const safeId = symbol.replace(/[^a-zA-Z0-9]/g, '_');
-  const card = document.createElement('div');
-  card.className = 'asset-card';
-  card.innerHTML = `
-    <div class="asset-top">
-      <div>
-        <div class="asset-name">${symbol}</div>
-        <div class="asset-full">${name.slice(0, 24)}${name.length > 24 ? '...' : ''}</div>
-      </div>
-      <div class="asset-badge">${badge}</div>
-    </div>
-    <div class="asset-price">${price.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
-    <div class="asset-change ${cls}">${sign} ${Math.abs(change).toFixed(2)}%</div>
-    <canvas id="chart_${safeId}"></canvas>
-  `;
-  grid.appendChild(card);
+/* ----- LOGICA MERCADO EM TEMPO REAL (API BRAPI) ----- */
+let activeMiniCharts = {};
 
-  setTimeout(() => {
-    const cEl = document.getElementById(`chart_${safeId}`);
-    if(!cEl) return;
-    let points = (historyPoints && historyPoints.length > 0)
-      ? historyPoints
-      : [price * 0.99, price * 1.005, price * 0.995, price];
+/* ----- ÍNDICES DE RENDA FIXA (SELIC / CDI / IPCA / IGP-M) -----
+   BUG CRÍTICO CORRIGIDO: esta função era CHAMADA (`loadFixedIncomeData()`)
+   dentro de loadMarketData(), mas NUNCA HAVIA SIDO DEFINIDA em lugar
+   nenhum do arquivo — um `ReferenceError: loadFixedIncomeData is not
+   defined` estourava no meio de loadMarketData() toda vez que a página
+   carregava, interrompendo a execução da função ANTES do
+   `await Promise.allSettled([...])` final, o que impedia o status do
+   cabeçalho de mercado e o spinner de serem atualizados corretamente.
+   Implementação abaixo: busca as 4 séries do BCB/SGS em paralelo,
+   sanitiza o IGP-M (nunca negativo) e desenha os cards no
+   #fixedincome_grid, com o mesmo tratamento resiliente de erro dos
+   demais blocos (nunca deixa a grade em branco). */
+async function loadFixedIncomeData() {
+  const grid = document.getElementById('fixedincome_grid');
+  if (!grid) return;
 
-    if(activeMiniCharts[symbol]) activeMiniCharts[symbol].destroy();
+  grid.innerHTML = Array.from({ length: 4 }).map(() => `<div class="asset-card skeleton">Carregando…</div>`).join('');
 
-    activeMiniCharts[symbol] = new Chart(cEl, {
-      type: 'line',
-      data: {
-        labels: points.map((_, i) => i),
-        datasets: [{
-          data: points,
-          borderColor: isDown ? '#ff6b6b' : '#00e676',
-          borderWidth: 1.5,
-          pointRadius: 0,
-          fill: false,
-          tension: 0.2
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        scales: { x: { display: false }, y: { display: false } }
-      }
-    });
-  }, 40);
-}
-
-async function loadMoedaAwesomeApi(grid) {
-  try {
-    const json = await fetchDireto('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL,BTC-BRL');
-    const pares = [
-      { key: 'USDBRL', symbol: 'USD/BRL', name: 'Dólar Comercial' },
-      { key: 'EURBRL', symbol: 'EUR/BRL', name: 'Euro Comercial' },
-      { key: 'BTCBRL', symbol: 'BTC/BRL', name: 'Bitcoin' }
-    ];
-    let algumSucesso = false;
-    pares.forEach(p => {
-      const d = json[p.key];
-      if (d) {
-        renderAssetCard(grid, p.symbol, p.name, parseFloat(d.bid), parseFloat(d.pctChange), 'CÂMBIO');
-        algumSucesso = true;
-      }
-    });
-    return algumSucesso;
-  } catch (e) {
-    console.error('AwesomeAPI falhou:', e);
-    return false;
-  }
-}
-
-async function loadIndicadoresRendaFixa(grid) {
   const series = [
-    { codigo: 432, symbol: 'SELIC', name: 'Meta Selic (% a.a.)' },
-    { codigo: 12,  symbol: 'CDI',   name: 'CDI (% a.d.)' },
-    { codigo: 433, symbol: 'IPCA',  name: 'IPCA (% a.m.)' }
+    { key: 'SELIC', label: 'Selic Meta', badge: 'BCB' },
+    { key: 'CDI', label: 'CDI (anualizado)', badge: 'BCB' },
+    { key: 'IPCA', label: 'IPCA (12 meses)', badge: 'BCB' },
+    { key: 'IGPM', label: 'IGP-M (anualizado)', badge: 'BCB' }
   ];
-  let sucessos = 0;
-  for (const s of series) {
-    try {
-      const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${s.codigo}/dados/ultimos/2?formato=json`;
-      const json = await fetchDireto(url);
-      if (!Array.isArray(json) || json.length === 0) throw new Error('Sem dados para ' + s.symbol);
-      const ultimo = parseFloat(json[json.length - 1].valor);
-      const penultimo = json.length > 1 ? parseFloat(json[json.length - 2].valor) : ultimo;
-      const variacao = penultimo !== 0 ? ultimo - penultimo : 0;
-      renderAssetCard(grid, s.symbol, s.name, ultimo, variacao, 'RENDA FIXA');
-      sucessos++;
-    } catch (e) {
-      console.error('Falha ao buscar indicador ' + s.symbol + ':', e);
+
+  const results = await Promise.allSettled(series.map(async (s) => {
+    const serie = BCB_SERIES[s.key];
+    let taxa = await fetchBcbSgs(serie.code);
+    if (s.key === 'IGPM') {
+      // IGP-M vem como taxa mensal (% a.m.) do SGS — anualiza por juros
+      // compostos e sanitiza (nunca exibe taxa negativa nesta vitrine).
+      taxa = (Math.pow(1 + taxa / 100, 12) - 1) * 100;
+      taxa = sanitizeIgpmAnual(taxa);
     }
-    await new Promise(r => setTimeout(r, 150));
-  }
-  return sucessos;
-}
+    return { ...s, taxa };
+  }));
 
-async function loadAcoesBrapiIndividual(grid) {
-  const tickers = [
-    '^BVSP', 'PETR4', 'VALE3', 'ITUB4', 'BBDC4', 'BBAS3', 'MGLU3',
-    'WEGE3', 'ABEV3', 'B3SA3', 'EQTL3', 'RENT3', 'SUZB3', 'RADL3'
-  ];
-  let sucessos = 0;
-  for (const ticker of tickers) {
-    try {
-      const url = `https://brapi.dev/api/quote/${ticker}?range=1d&interval=1h&token=${BRAPI_TOKEN}`;
-      const json = await fetchDireto(url);
-      const asset = json.results && json.results[0];
-      if (!asset) throw new Error('Sem dados para ' + ticker);
+  grid.innerHTML = '';
+  results.forEach((res, i) => {
+    const s = series[i];
+    if (getHiddenAssets().includes(s.key)) return; // ativo excluído pelo usuário
 
-      const symbol = asset.symbol || ticker;
-      const name = asset.longName || 'Ativo B3';
-      const price = asset.regularMarketPrice || 0;
-      const change = asset.regularMarketChangePercent || 0;
-      const badge = symbol.startsWith('^') ? 'ÍNDICE' : 'B3';
-
-      let historyPoints = [];
-      if (asset.historicalDataPrice && asset.historicalDataPrice.length > 0) {
-        historyPoints = asset.historicalDataPrice.map(p => p.close).filter(v => v != null);
-      }
-
-      renderAssetCard(grid, symbol, name, price, change, badge, historyPoints);
-      sucessos++;
-    } catch (e) {
-      console.error('Falha ao buscar ' + ticker + ':', e);
+    // Extrai taxa quando a promise settled foi bem sucedida
+    let taxa = null;
+    if (res && res.status === 'fulfilled' && res.value && typeof res.value.taxa === 'number') {
+      taxa = res.value.taxa;
     }
-    await new Promise(r => setTimeout(r, 180));
-  }
-  return sucessos;
+
+    const symbol = s.key;
+    const name = s.label;
+    const badge = s.badge || 'BCB';
+    const isFav = getFavorites().includes(symbol);
+
+    const card = document.createElement('div');
+    card.className = 'asset-card clickable';
+    card.dataset.symbol = symbol;
+    card.setAttribute('style', 'cursor: pointer;');
+    card.setAttribute('onclick', `openAssetModal('${symbol.replace(/'/g, "\\'")}', '${name.replace(/'/g, "\\'")}', '${badge}')`);
+
+    if (!Number.isFinite(taxa)) {
+      card.innerHTML = `
+        <div class="asset-top">
+          <div>
+            <div class="asset-name">${name}</div>
+            <div class="asset-full">Fonte: Banco Central (SGS)</div>
+          </div>
+          <div class="asset-badge">${badge}</div>
+        </div>
+        <div class="asset-price" style="opacity:0.5">—</div>
+        <div class="asset-change flat" style="opacity:0.7">Indisponível no momento</div>
+      `;
+    } else {
+      const isUp = taxa >= 0;
+      card.innerHTML = `
+        <div class="card-actions">
+          <button class="card-action-btn star ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${symbol.replace(/'/g, "\\'")}', this, 'fixedincome_grid')">★</button>
+        </div>
+        <div class="asset-top">
+          <div>
+            <div class="asset-name">${name}</div>
+            <div class="asset-full">Fonte: Banco Central (SGS)</div>
+          </div>
+          <div class="asset-badge">${badge}</div>
+        </div>
+        <div class="asset-price">${taxa.toFixed(2).replace('.', ',')}%</div>
+        <div class="asset-change ${isUp ? 'up' : 'flat'}">${isUp ? '▲' : '■'} a.a.</div>
+      `;
+    }
+
+    grid.appendChild(card);
+    reorderGridByFavorites('fixedincome_grid');
+  });
 }
 
 async function loadMarketData() {
-  if (isLoadingMarket) return;
-  isLoadingMarket = true;
   const grid = document.getElementById('market_grid');
   const dot = document.getElementById('market_dot');
   const statusTxt = document.getElementById('market_status_text');
   const btn = document.getElementById('btn_refresh_market');
 
+  // Zera o cache do histórico do modal a cada atualização manual, para não
+  // ficar mostrando dados de preço desatualizados indefinidamente.
+  window.marketCache = {};
+
   if(btn) btn.classList.add('spinning');
   if(dot) dot.className = 'dot';
   if(statusTxt) statusTxt.innerText = 'Buscando cotações…';
+
+  // DESCOBERTA CONFIRMADA NESTA SESSÃO (lendo brapi.dev/docs e testando as URLs):
+  // o plano Gratuito da Brapi dá acesso irrestrito apenas ao endpoint de
+  // ações (/api/quote) — e mesmo assim, índices como ^BVSP retornam 401 no
+  // plano free (não é bug nem rate-limit; é restrição de plano). Os
+  // endpoints /api/v2/currency e /api/v2/crypto são exclusivos dos planos
+  // pagos (Startup/Pro) — por isso os 401 consistentes em USD-BRL, EUR-BRL
+  // e BTC. Solução: PETR4/VALE3 continuam na Brapi (que já funciona no
+  // plano free); Dólar, Euro e Bitcoin vêm da AwesomeAPI (gratuita, sem
+  // token); o Ibovespa passa a vir do Yahoo Finance (gratuito, sem token,
+  // via proxy porque o Yahoo bloqueia CORS direto do navegador) — se ainda
+  // assim falhar, o card avisa de forma transparente, em vez de sumir.
+  const baseQuoteAssets = [
+    { id: 'PETR4',  label: 'PETR4',    badge: 'B3' },
+    { id: 'VALE3',  label: 'VALE3',    badge: 'B3' },
+    { id: 'ITUB4',  label: 'ITUB4',    badge: 'B3' },
+    { id: 'BBDC4',  label: 'BBDC4',    badge: 'B3' },
+    { id: 'BBAS3',  label: 'BBAS3',    badge: 'B3' },
+    { id: 'MGLU3',  label: 'MGLU3',    badge: 'B3' }
+  ];
+  // Tickers adicionados manualmente pelo usuário (botão '+'), persistidos em
+  // localStorage e já classificados por tipo (classifyTicker). Cada tipo é
+  // roteado para a fonte de dados correta em vez de cair tudo como ação B3
+  // (causa raiz do card vazio de Ethereum — ver image_050bf0.jpg).
+  const customTickersRaw = getCustomTickers();
+  const customStocks = customTickersRaw.filter(t => t.type === 'stock' && !baseQuoteAssets.some(a => a.id === t.id));
+  const customCrypto = customTickersRaw.filter(t => t.type === 'crypto');
+  const customCurrency = customTickersRaw.filter(t => t.type === 'currency');
+  const customIndices = customTickersRaw.filter(t => t.type === 'index' && t.id !== '^BVSP');
+
+  const quoteAssets = [
+    ...baseQuoteAssets,
+    ...customStocks.map(t => ({ id: t.id, label: t.label, badge: 'B3' }))
+  ];
+
+  // Lista base de câmbio/cripto (Dólar, Euro, Bitcoin) + tudo que o usuário
+  // adicionou via triagem inteligente (ex: ETH-BRL, SOL-BRL...).
+  const currencyAssets = [
+    { pair: 'USD-BRL', label: 'Dólar', badge: 'CÂMBIO' },
+    { pair: 'EUR-BRL', label: 'Euro', badge: 'CÂMBIO' },
+    { pair: 'BTC-BRL', label: 'Bitcoin', badge: 'CRIPTO' },
+    ...customCrypto.map(t => ({ pair: t.awesomePair, label: t.label, badge: t.badge })),
+    ...customCurrency.map(t => ({ pair: t.awesomePair, label: t.label, badge: t.badge }))
+  ];
+
+  // Índices monitorados: Ibovespa (fixo) + índices customizados adicionados
+  // pelo usuário (ex: IFIX, SMLL...).
+  const indexAssets = [
+    { yahoo: '^BVSP', brapiTicker: '%5EBVSP', label: 'Ibovespa' },
+    ...customIndices.map(t => ({ yahoo: t.id, brapiTicker: t.brapiTicker, label: t.label }))
+  ];
+
+  // Enriquece o mapa symbol->par da AwesomeAPI usado pelo modal de
+  // histórico, para que criptos/câmbios customizados abram o gráfico
+  // corretamente ao clicar no card (mesma fonte usada no card em si).
+  currencyAssets.forEach(c => { AWESOME_PAIR_BY_SYMBOL[c.label] = c.pair; });
+
+  const totalAssets = quoteAssets.length + indexAssets.length + currencyAssets.length;
+
   if(grid) {
-    grid.innerHTML = Array.from({length: 20}).map(() => `<div class="asset-card skeleton">Carregando…</div>`).join('');
-    grid.innerHTML = '';
+    grid.innerHTML = Array.from({length: totalAssets}).map(() => `<div class="asset-card skeleton">Carregando…</div>`).join('');
   }
 
-  try {
-    const [moedaOk, totalAcoesOk, totalRendaFixaOk] = await Promise.all([
-      loadMoedaAwesomeApi(grid),
-      loadAcoesBrapiIndividual(grid),
-      loadIndicadoresRendaFixa(grid)
-    ]);
-    if (grid && grid.children.length === 0) {
+  // ATENÇÃO: token exposto no front-end é visível a qualquer visitante do site
+  // (GitHub Pages é público). Isso é uma limitação inerente a soluções 100% client-side.
+  const BRAPI_TOKEN = 'mwu6gDyNoxyUhqmHoE5F6w';
+
+  // ----------------------------------------------------------------------
+  // CORREÇÃO CRÍTICA (causa raiz do travamento de ~50s):
+  // A versão anterior isolava cada fonte em try/catch (bom), mas ainda
+  // fazia `await` de uma fonte por vez, SEQUENCIALMENTE (Brapi → Yahoo →
+  // AwesomeAPI). Isso soma os piores casos de cada uma (8s da Brapi + até
+  // 8s de retry em 401/429 + 8s da Yahoo + 8s da AwesomeAPI + os sleeps de
+  // escalonamento) e facilmente chega a ~40-50s no total, mesmo com cada
+  // chamada individual limitada a 8s.
+  // Agora as 3 fontes disparam em PARALELO (promises independentes) e cada
+  // uma chama renderizarCardsAtivos() assim que os SEUS dados chegam —
+  // sem esperar pelas outras. O tempo total passa a ser o da fonte mais
+  // lenta isoladamente (no pior caso ~8-9s), não a soma de todas.
+  // ----------------------------------------------------------------------
+
+  const allResults = [];
+  const renderedSymbols = new Set();
+
+  // Chamada logo após o sucesso (ou falha isolada) de cada bloco de dados —
+  // não espera a requisição mais lenta terminar para desenhar os cards.
+  function renderizarCardsAtivos(results) {
+    if (!grid) return;
+    results.forEach((asset) => {
+      if (renderedSymbols.has(asset.symbol)) return;
+      renderedSymbols.add(asset.symbol);
+      allResults.push(asset);
+
+      // Consome um skeleton por card real que chega
+      const skeleton = grid.querySelector('.asset-card.skeleton');
+      if (skeleton) skeleton.remove();
+
+      if (asset.unavailable) {
+        if (getHiddenAssets().includes(asset.symbol)) return; // ativo excluído pelo usuário
+        const isFavUnavail = getFavorites().includes(asset.symbol);
+        const card = document.createElement('div');
+        card.className = 'asset-card clickable';
+        card.dataset.symbol = asset.symbol;
+        card.setAttribute('style', 'cursor: pointer;');
+        card.setAttribute('onclick', `openAssetModal('${asset.symbol.replace(/'/g, "\\'")}', '${asset.name.replace(/'/g, "\\'")}', '${asset.badge}')`);
+        card.innerHTML = `
+          <div class="card-actions">
+            <button class="card-action-btn star ${isFavUnavail ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${asset.symbol.replace(/'/g, "\\'")}', this, 'market_grid')">★</button>
+            <button class="card-action-btn trash" onclick="event.stopPropagation(); deleteAsset('${asset.symbol.replace(/'/g, "\\'")}', this.closest('.asset-card'))">🗑</button>
+          </div>
+          <div class="asset-top">
+            <div>
+              <div class="asset-name">${asset.symbol}</div>
+              <div class="asset-full">${asset.name}</div>
+            </div>
+            <div class="asset-badge">${asset.badge}</div>
+          </div>
+          <div class="asset-price" style="opacity:0.5">—</div>
+          <div class="asset-change flat" style="opacity:0.7">Indisponível no plano atual da fonte de dados</div>
+        `;
+        grid.appendChild(card);
+        reorderGridByFavorites('market_grid');
+        return;
+      }
+
+      const symbol = asset.symbol;
+      const name = asset.name || '';
+      const price = asset.price || 0;
+      const change = asset.changePct || 0;
+
+      const isUp = change > 0;
+      const isDown = change < 0;
+      const cls = isUp ? 'up' : (isDown ? 'down' : 'flat');
+      const sign = isUp ? '▲' : (isDown ? '▼' : '■');
+
+      if (getHiddenAssets().includes(symbol)) return; // ativo excluído pelo usuário
+
+      const isFav = getFavorites().includes(symbol);
+      const card = document.createElement('div');
+      card.className = 'asset-card clickable';
+      card.dataset.symbol = symbol;
+      card.setAttribute('style', 'cursor: pointer;');
+      card.setAttribute('onclick', `openAssetModal('${symbol.replace(/'/g, "\\'")}', '${name.replace(/'/g, "\\'")}', '${asset.badge}')`);
+      card.innerHTML = `
+        <div class="card-actions">
+          <button class="card-action-btn star ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${symbol.replace(/'/g, "\\'")}', this, 'market_grid')">★</button>
+          <button class="card-action-btn trash" onclick="event.stopPropagation(); deleteAsset('${symbol.replace(/'/g, "\\'")}', this.closest('.asset-card'))">🗑</button>
+        </div>
+        <div class="asset-top">
+          <div>
+            <div class="asset-name">${symbol}</div>
+            <div class="asset-full">${name.slice(0, 24)}${name.length > 24 ? '...' : ''}</div>
+          </div>
+          <div class="asset-badge">${asset.badge}</div>
+        </div>
+        <div class="asset-price">${price.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+        <div class="asset-change ${cls}">${sign} ${Math.abs(change).toFixed(2)}%</div>
+        <canvas id="chart_${symbol.replace(/[^a-zA-Z0-9]/g,'_')}"></canvas>
+      `;
+      grid.appendChild(card);
+      reorderGridByFavorites('market_grid');
+
+      // Mini gráfico ilustrativo (a Brapi free não retorna histórico intraday)
+      setTimeout(() => {
+        const chartId = `chart_${symbol.replace(/[^a-zA-Z0-9]/g,'_')}`;
+        const cEl = document.getElementById(chartId);
+        if(!cEl || typeof Chart === 'undefined') return;
+
+        const historyPoints = [price * 0.99, price * 1.005, price * 0.995, price];
+
+        if(activeMiniCharts[symbol]) activeMiniCharts[symbol].destroy();
+
+        activeMiniCharts[symbol] = new Chart(cEl, {
+          type: 'line',
+          data: {
+            labels: historyPoints.map((_, i) => i),
+            datasets: [{
+              data: historyPoints,
+              borderColor: isDown ? '#ff6b6b' : '#00e676',
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false,
+              tension: 0.2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            scales: {
+              x: { display: false },
+              y: { display: false }
+            }
+          }
+        });
+      }, 40);
+
+      if (statusTxt) {
+        statusTxt.innerText = `Buscando cotações… (${renderedSymbols.size}/${totalAssets} ativos)`;
+      }
+    });
+  }
+
+  // ----------------------------------------------------------------------
+  // ESTRATÉGIA DE CORRIDA DE APIS (Fastest Responder Wins)
+  // ----------------------------------------------------------------------
+  // Ações e Ibovespa disparam para Brapi E Yahoo Finance AO MESMO TEMPO
+  // (não é mais "Brapi, e só se faltar algo tenta Yahoo depois" — as duas
+  // saem juntas). Cada fonte, ao terminar, chama renderizarCardsAtivos(),
+  // que já deduplica por símbolo via `renderedSymbols` (ver função acima):
+  // a PRIMEIRA fonte a responder para um dado ativo "vence" e desenha o
+  // card; quando a segunda fonte chegar depois, seu resultado é
+  // simplesmente ignorado para aquele símbolo. Isso é o que garante
+  // "quem responde primeiro, ganha" sem nenhuma lógica extra de comparação
+  // de horário — é uma consequência direta de rodar as duas em paralelo e
+  // deduplicar na renderização.
+  // RACE_TIMEOUT_MS é o teto por fonte: se o proxy do Yahoo (ou a Brapi)
+  // não responder em até 4s, aquela fonte especificamente desiste — a UI
+  // nunca fica presa esperando o proxy lento, porque a outra fonte (ou o
+  // fallback final de "indisponível") já cobre o card nesse meio-tempo.
+  const RACE_TIMEOUT_MS = 4000;
+
+  // ---- Fonte 1: Ações — corrida Brapi x Yahoo Finance, em paralelo ----
+  const quotesPromise = (async () => {
+    // Via Brapi: busca todos os tickers de uma vez só, na rota de múltiplos
+    // ativos separados por vírgula (/api/quote/PETR4,VALE3,...) — economiza
+    // requisições e evita estourar o limite de taxa do plano gratuito.
+    const brapiStocks = (async () => {
+      try {
+        const tickers = quoteAssets.map(a => a.id).join(',');
+        const url = `https://brapi.dev/api/quote/${encodeURIComponent(tickers)}?token=${BRAPI_TOKEN}`;
+        const json = await fetchWithFallback(url, RACE_TIMEOUT_MS);
+        const results = [];
+        (json.results || []).forEach(r => {
+          if (!r || !r.symbol) return;
+          const asset = quoteAssets.find(a => a.id === r.symbol);
+          if (!asset) return;
+          results.push({
+            symbol: r.symbol,
+            name: r.longName || r.shortName || asset.label,
+            price: r.regularMarketPrice,
+            changePct: r.regularMarketChangePercent,
+            badge: asset.badge,
+            unavailable: false
+          });
+        });
+        if (results.length) renderizarCardsAtivos(results);
+      } catch (e) {
+        console.error('Falha isolada no bloco Brapi (corrida Brapi x Yahoo, ações)', e);
+      }
+    })();
+
+    // Via Yahoo Finance (sufixo .SA para ações brasileiras), um ticker por
+    // requisição, todas disparadas em paralelo entre si e em paralelo com
+    // a Brapi acima — não espera a Brapi terminar nem falhar primeiro.
+    const yahooStocks = (async () => {
+      const settled = await Promise.allSettled(quoteAssets.map(async (asset) => {
+        const { price, changePct } = await fetchYahooHistorical(asset.id + '.SA', '5d', '1d', RACE_TIMEOUT_MS);
+        return { symbol: asset.id, name: asset.label, price, changePct, badge: asset.badge, unavailable: false };
+      }));
+      const filled = [];
+      settled.forEach((r, i) => {
+        if (r.status === 'fulfilled') {
+          filled.push(r.value);
+        } else {
+          console.error('Falha ao buscar ' + quoteAssets[i].id + ' via Yahoo Finance (corrida)', r.reason);
+        }
+      });
+      if (filled.length) renderizarCardsAtivos(filled);
+    })();
+
+    await Promise.allSettled([brapiStocks, yahooStocks]);
+
+    // Se, depois da corrida completa entre as duas fontes, algum ticker
+    // ainda não tiver card (ambas falharam/estouraram o teto de 4s), só
+    // então ele entra como "indisponível" — nunca some da tela.
+    const stillMissing = quoteAssets.filter(a => !renderedSymbols.has(a.id));
+    if (stillMissing.length) {
+      renderizarCardsAtivos(stillMissing.map(a => ({
+        symbol: a.id, name: a.label, price: null, changePct: null, badge: a.badge, unavailable: true
+      })));
+    }
+  })();
+
+  // ---- Fonte 2: Ibovespa — corrida Brapi x Yahoo Finance, em paralelo ----
+  // Mesmo princípio da corrida de ações acima: as duas fontes saem juntas,
+  // a primeira a responder desenha o card (dedup via renderedSymbols), e
+  // cada uma tem no máximo RACE_TIMEOUT_MS antes de desistir.
+  // Corrida Brapi x Yahoo por índice — cobre o Ibovespa (fixo) e qualquer
+  // índice adicionado pelo usuário via triagem inteligente (ex: IFIX, SMLL).
+  const ibovPromise = (async () => {
+    await Promise.allSettled(indexAssets.map(async (idx) => {
+      const brapiIdx = (async () => {
+        try {
+          const url = `https://brapi.dev/api/quote/${idx.brapiTicker}?token=${BRAPI_TOKEN}`;
+          const json = await fetchWithFallback(url, RACE_TIMEOUT_MS);
+          const r = json.results && json.results[0];
+          if (!r) throw new Error('Resposta sem resultados para ' + idx.yahoo);
+          renderizarCardsAtivos([{
+            symbol: idx.yahoo,
+            name: r.longName || r.shortName || idx.label,
+            price: r.regularMarketPrice,
+            changePct: r.regularMarketChangePercent,
+            badge: 'ÍNDICE',
+            unavailable: false
+          }]);
+        } catch (e) {
+          console.error('Falha isolada no bloco Brapi (corrida Brapi x Yahoo, ' + idx.label + ')', e);
+        }
+      })();
+
+      const yahooIdx = (async () => {
+        try {
+          const { price, changePct } = await fetchYahooHistorical(idx.yahoo, '1y', '1mo', RACE_TIMEOUT_MS);
+          renderizarCardsAtivos([{ symbol: idx.yahoo, name: idx.label, price, changePct, badge: 'ÍNDICE', unavailable: false }]);
+        } catch (e) {
+          console.error('Falha ao buscar ' + idx.label + ' via Yahoo Finance (corrida)', e);
+        }
+      })();
+
+      await Promise.allSettled([brapiIdx, yahooIdx]);
+
+      // Se as duas fontes falharem/estourarem o teto, o card entra como
+      // "indisponível" em vez de simplesmente sumir.
+      if (!renderedSymbols.has(idx.yahoo)) {
+        renderizarCardsAtivos([{ symbol: idx.yahoo, name: idx.label, price: null, changePct: null, badge: 'ÍNDICE', unavailable: true }]);
+      }
+    }));
+  })();
+
+  // ---- Fonte 3: Câmbio e cripto via AwesomeAPI — isolada em try/catch ----
+  // Roda em PARALELO com as outras duas. Se essa fonte falhar ou demorar
+  // mais que 8s (fetchWithTimeout + Promise.race), os outros blocos já
+  // renderizados continuam intactos — só os 3 cards de câmbio/cripto
+  // entram no estado "indisponível".
+  const currencyPromise = (async () => {
+    let awesomeData = null;
+    // Todos os pares (fixos + customizados) numa única requisição, evitando
+    // multiplicar chamadas à AwesomeAPI a cada ativo adicionado pelo usuário.
+    const pairsParam = currencyAssets.map(c => c.pair).join(',');
+    try {
+      const awesomeUrl = `https://economia.awesomeapi.com.br/last/${pairsParam}?_=${Date.now()}`;
+      const awesomeRes = await fetchWithTimeout(awesomeUrl);
+      if (!awesomeRes.ok) throw new Error('Falha HTTP: ' + awesomeRes.status);
+      awesomeData = await awesomeRes.json();
+    } catch (e) {
+      console.error('Falha ao buscar câmbio/cripto na AwesomeAPI (timeout ou erro de rede)', e);
+    }
+
+    // A AwesomeAPI retorna um objeto por par, ex: {"USDBRL": {bid:"5.34", pctChange:"0.18", name:"...", ...}}
+    function fromAwesome(pair, label, badge) {
+      const key = pair.replace('-', '');
+      const r = awesomeData && awesomeData[key];
+      if (!r) return { symbol: label, name: label, price: null, changePct: null, badge, unavailable: true };
+      return {
+        symbol: label,
+        name: r.name || label,
+        price: parseFloat(r.bid),
+        changePct: parseFloat(r.pctChange),
+        badge,
+        unavailable: false
+      };
+    }
+
+    renderizarCardsAtivos(currencyAssets.map(c => fromAwesome(c.pair, c.label, c.badge)));
+  })();
+
+  // Índices de Renda Fixa carregam em paralelo, numa grade separada.
+  loadFixedIncomeData();
+
+  // Espera só para decidir o status final do cabeçalho — os cards de cada
+  // fonte já foram renderizados assim que ficaram prontos, acima.
+  await Promise.allSettled([quotesPromise, ibovPromise, currencyPromise]);
+  // CORREÇÃO: se por qualquer motivo (exceção não prevista, ativo corrompido
+// no localStorage etc.) algum skeleton não foi consumido até aqui, ele é
+// convertido em card de erro em vez de ficar "Carregando..." pra sempre.
+if (grid) {
+  grid.querySelectorAll('.asset-card.skeleton').forEach(sk => {
+    sk.classList.remove('skeleton');
+    sk.classList.add('err');
+    sk.innerHTML = `<div class="asset-change flat" style="opacity:0.7">Falha ao carregar este ativo. Tente excluí-lo e adicionar novamente.</div>`;
+  });
+}
+
+  if(btn) btn.classList.remove('spinning');
+
+  const validCount = allResults.filter(r => !r.unavailable).length;
+  const MARKET_SNAPSHOT_KEY = 'investhub_last_market_snapshot';
+
+  if (validCount === 0) {
+    // CORREÇÃO: em vez de sempre cair em números fictícios estáticos (que
+    // fazem parecer que "nada funciona"), primeiro tentamos reexibir o
+    // último snapshot REAL que tínhamos salvo em localStorage — assim, se
+    // as APIs/proxies estiverem temporariamente fora do ar (rate-limit,
+    // token expirado, proxy CORS gratuito instável), o usuário ainda vê os
+    // últimos preços reais capturados, claramente marcados como "última
+    // atualização" antiga, em vez de dado inventado.
+    let snapshot = null;
+    try { snapshot = JSON.parse(localStorage.getItem(MARKET_SNAPSHOT_KEY)); } catch (e) { snapshot = null; }
+
+    if (snapshot && Array.isArray(snapshot.results) && snapshot.results.length) {
+      if(dot) dot.className = 'dot stale';
+      if(statusTxt) statusTxt.innerText = `⚠️ Sem conexão com as fontes agora. Exibindo último dado salvo de ` + new Date(snapshot.savedAt).toLocaleString('pt-BR');
+      renderizarCardsAtivos(snapshot.results);
+    } else {
       if(dot) dot.className = 'dot stale';
       if(statusTxt) statusTxt.innerText = 'Modo Offline/Erro de Conexão. Exibindo demonstração estática.';
       renderStaticMarketDemo();
-    } else if (!moedaOk || totalAcoesOk < 14 || totalRendaFixaOk < 3) {
-      if(dot) dot.className = 'dot live';
-      if(statusTxt) statusTxt.innerText = 'Dados parcialmente atualizados (AwesomeAPI + Brapi + BCB) · ' + new Date().toLocaleTimeString('pt-BR');
-    } else {
-      if(dot) dot.className = 'dot live';
-      if(statusTxt) statusTxt.innerText = 'Dados atualizados ao vivo (AwesomeAPI + Brapi + BCB) · ' + new Date().toLocaleTimeString('pt-BR');
     }
-  } finally {
-    if(btn) btn.classList.remove('spinning');
-    isLoadingMarket = false;
+  } else {
+    if(dot) dot.className = 'dot live';
+    if(statusTxt) statusTxt.innerText = 'Dados atualizados ao vivo · ' + new Date().toLocaleTimeString('pt-BR')
+      + (validCount < totalAssets ? ` (${validCount}/${totalAssets} ativos)` : '');
+
+    // Salva o snapshot bem-sucedido para servir de fallback na próxima vez
+    // que as fontes de dados estiverem indisponíveis.
+    try {
+      localStorage.setItem(MARKET_SNAPSHOT_KEY, JSON.stringify({
+        savedAt: Date.now(),
+        results: allResults.filter(r => !r.unavailable)
+      }));
+    } catch (e) { /* localStorage cheio ou indisponível — ignora silenciosamente */ }
   }
 }
 
@@ -1541,9 +2533,11 @@ function renderStaticMarketDemo() {
   if(!grid) return;
   const mock = [
     {s:'^BVSP', n:'Ibovespa', p:128450, c:1.25},
+    {s:'Bitcoin', n:'BTC/BRL', p:612340.50, c:2.10},
+    {s:'Dólar', n:'USD/BRL', p:5.34, c:0.18},
+    {s:'Euro', n:'EUR/BRL', p:5.79, c:-0.05},
     {s:'PETR4', n:'Petróleo Brasileiro S.A.', p:36.42, c:-0.82},
-    {s:'VALE3', n:'Vale S.A.', p:62.15, c:0.12},
-    {s:'ITUB4', n:'Itaú Unibanco Holding S.A.', p:34.90, c:1.45}
+    {s:'VALE3', n:'Vale S.A.', p:62.15, c:0.12}
   ];
   grid.innerHTML = '';
   mock.forEach(m => {
@@ -1559,76 +2553,75 @@ function renderStaticMarketDemo() {
   });
 }
 
-/* ----- LOGICA NEWS FEED ----- */
-async function tentarNewsDataIo() {
-  const url = `https://newsdata.io/api/1/latest?apikey=${NEWSDATA_API_KEY}&language=pt&q=economia OR bolsa OR mercado`;
-  const json = await fetchDireto(url);
-
-  if (json.status !== 'success' || !Array.isArray(json.results) || json.results.length === 0) {
-    throw new Error('NewsData.io: resposta vazia ou inválida');
-  }
-
-  return json.results.map(item => ({
-    title: item.title,
-    link: item.link,
-    pubDate: item.pubDate,
-    description: item.description || item.content,
-    fonte: item.source_id || 'NewsData.io'
-  }));
-}
-
-const RSS_FEEDS_FALLBACK = [
-  { url: 'https://www.infomoney.com.br/feed/', nome: 'InfoMoney' },
-  { url: 'https://www.moneytimes.com.br/feed/', nome: 'Money Times' }
-];
-
-async function tentarRss2Json() {
-  let itensColetados = [];
-  for (const feed of RSS_FEEDS_FALLBACK) {
-    try {
-      const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}&count=8`;
-      const json = await fetchDireto(url);
-      if (json.status !== 'ok' || !Array.isArray(json.items)) continue;
-      const itens = json.items.map(item => ({
-        title: item.title,
-        link: item.link,
-        pubDate: item.pubDate,
-        description: item.description || item.content,
-        fonte: feed.nome
-      }));
-      itensColetados = itensColetados.concat(itens);
-    } catch (e) {
-      console.error('Falha no feed ' + feed.nome + ':', e);
-    }
-  }
-  if (itensColetados.length === 0) throw new Error('Nenhum feed RSS retornou dados');
-  itensColetados.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-  return itensColetados;
-}
-
+/* ----- LOGICA NEWS FEED (INFOMONEY RSS) -----
+   Só é executada quando o usuário clica em "Atualizar Notícias" (sem fetch automático). */
 async function loadNewsData() {
   const feed = document.getElementById('news_feed');
+  const dot = document.getElementById('news_dot');
+  const statusTxt = document.getElementById('news_status_text');
+  const btn = document.getElementById('btn_refresh_news');
   if(!feed) return;
-  try {
-    const itens = await tentarNewsDataIo();
-    renderNewsFeed(itens, false);
-    return;
-  } catch (e) {
-    console.warn('NewsData.io indisponível, tentando fallback RSS real:', e);
+
+  if(btn) btn.classList.add('spinning');
+  if(dot) dot.className = 'dot';
+  if(statusTxt) statusTxt.innerText = 'Buscando notícias…';
+  feed.innerHTML = `<div class="news-skeleton">Carregando notícias…</div>`;
+
+  const rssTarget = 'https://www.infomoney.com.br/feed/';
+
+  // Reutiliza o fetchWithTimeout GLOBAL (AbortController + Promise.race
+  // backstop) em vez de uma versão local só com AbortController. A versão
+  // local antiga não tinha a trava de segurança do Promise.race, então
+  // ficava sujeita ao mesmo risco de conexão pendurada já corrigido nas
+  // demais chamadas do projeto (loadMarketData, fetchYahooHistorical etc.).
+  const proxyStrategies = [
+    () => fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodeURIComponent(rssTarget)}`),
+    () => fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(rssTarget)}`)
+  ];
+
+  let xmlText = null;
+  for (const attempt of proxyStrategies) {
+    try {
+      const res = await attempt();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      xmlText = await res.text();
+      break;
+    } catch (e) {
+      console.error('Falha ao buscar feed de notícias', e);
+    }
   }
 
   try {
-    const itens = await tentarRss2Json();
-    renderNewsFeed(itens, false);
-    return;
-  } catch (e) {
-    console.error('Fallback RSS também falhou:', e);
-  }
+    if (!xmlText) throw new Error('Não foi possível obter o feed de notícias');
 
-  renderNewsFeed([
-    {title:'Copom sinaliza manutenção da taxa Selic nas próximas reuniões', pubDate: new Date(), description:'Membros do comitê destacam atenção à inflação de serviços e cenário externo volátil.', fonte: 'Demonstração'},
-    {title:'Ibovespa avança puxado por commodities e fechamento de curva de juros', pubDate: new Date(), description:'Destaque positivo para mineradoras e siderúrgicas acompanhando estímulos no exterior.', fonte: 'Demonstração'}
-  ], true);
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(xmlText, 'text/xml');
+    if (xml.querySelector('parsererror')) throw new Error('XML inválido');
+    const items = Array.from(xml.querySelectorAll('item'));
+    if (items.length === 0) throw new Error('Feed vazio');
+
+    const parsedItems = items.map(item => ({
+      title: item.querySelector('title')?.textContent,
+      link: item.querySelector('link')?.textContent,
+      pubDate: item.querySelector('pubDate')?.textContent,
+      description: item.querySelector('description')?.textContent
+    }));
+
+    if(dot) dot.className = 'dot live';
+    if(statusTxt) statusTxt.innerText = 'Notícias atualizadas · ' + new Date().toLocaleTimeString('pt-BR');
+    renderNewsFeed(parsedItems, false);
+  } catch(e) {
+    console.error(e);
+    if(dot) dot.className = 'dot stale';
+    if(statusTxt) statusTxt.innerText = 'Modo Offline/Erro de Conexão. Exibindo demonstração estática.';
+    // Fallback amigável com notícias simuladas caso os proxies falhem
+    renderNewsFeed([
+      {title:'Copom sinaliza manutenção da taxa Selic nas próximas reuniões', pubDate: new Date(), description:'Membros do comitê destacam atenção à inflação de serviços e cenário externo volátil.'},
+      {title:'Ibovespa avança puxado por commodities e fechamento de curva de juros', pubDate: new Date(), description:'Destaque positivo para mineradoras e siderúrgicas acompanhando estímulos no exterior.'}
+    ], true);
+  } finally {
+    if(btn) btn.classList.remove('spinning');
+  }
 }
 
 function stripHtml(html) {
@@ -1653,6 +2646,7 @@ function timeAgo(dateString) {
 function renderNewsFeed(items, isDemo){
   const feed = document.getElementById('news_feed');
   const list = items.slice(0, 12);
+
   if (list.length === 0) {
     feed.innerHTML = `<div class="news-skeleton">Nenhuma notícia encontrada no momento.</div>`;
     return;
@@ -1661,30 +2655,363 @@ function renderNewsFeed(items, isDemo){
   feed.innerHTML = list.map(item => {
     const title = item.title || 'Sem título';
     const desc = stripHtml(item.description || item.content || '').slice(0, 180);
-    const link = item.link || '';
+    const link = item.link || '#';
     const when = timeAgo(item.pubDate);
-    const fonte = item.fonte || 'Mercado';
-    const linkHtml = (isDemo || !link)
-      ? `<span class="news-link" style="opacity:0.5;cursor:default;">Notícia de demonstração</span>`
-      : `<a href="${link}" target="_blank" rel="noopener noreferrer" class="news-link">Ler notícia inteira ↗</a>`;
     return `
       <article class=\"news-item\">
         <div class=\"news-meta\">
-          <span class=\"news-src\">${fonte}${isDemo ? ' (Demo)':''}</span>
+          <span class=\"news-src\">InfoMoney ${isDemo ? '(Demo)':''}</span>
           <span>·</span>
           <span>${when}</span>
         </div>
         <h3>${title}</h3>
         <p>${desc}${desc.length >= 180 ? '...' : ''}</p>
-        ${linkHtml}
+        <a href="${link}" target="_blank" class="news-link">Ler notícia inteira ↗</a>
       </article>
     `;
   }).join('');
 }
 
-/* ----- INICIALIZAÇÃO FINAL DA UI ----- */
-setModoSimulador('manual');
-loadGlobalIbov(); // Dispara o widget global fixado na tela
+/* ----- MODAL DE GRÁFICO INDIVIDUAL (ESTILO GOOGLE FINANCE) -----
+   Reaproveita fetchWithTimeout/fetchWithFallback já existentes no projeto
+   para blindar o modal contra lentidão de rede. Se a busca de histórico
+   falhar, exibe um aviso elegante dentro do próprio canvas, sem quebrar
+   a interface. */
+let cmChart = null;
+let cmCurrentAsset = null; // { symbol, name, badge }
+let cmCurrentRange = '1D';
+const BRAPI_TOKEN_MODAL = 'mwu6gDyNoxyUhqmHoE5F6w';
+
+// Mapa symbol-do-card -> par da AwesomeAPI, usado pelo modal de histórico.
+// Começa só com os 3 fixos (Dólar/Euro/Bitcoin) e é ENRIQUECIDO
+// dinamicamente em loadMarketData() com qualquer cripto/câmbio que o
+// usuário adicionar via o botão '+' (ex: 'Ethereum / Real Brasileiro' -> 'ETH-BRL').
+let AWESOME_PAIR_BY_SYMBOL = {
+  'Dólar': 'USD-BRL',
+  'Euro': 'EUR-BRL',
+  'Bitcoin': 'BTC-BRL'
+};
+
+function openAssetModal(symbol, name, badge) {
+  cmCurrentAsset = { symbol, name, badge };
+  cmCurrentRange = '1D';
+
+  document.getElementById('cm_symbol').innerText = symbol;
+  document.getElementById('cm_name').innerText = name || '';
+  document.getElementById('cm_price').innerText = '—';
+  document.getElementById('cm_change').innerText = '';
+  document.getElementById('cm_change').style.color = 'var(--muted)';
+
+  document.querySelectorAll('#cm_filters .cm-filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.range === cmCurrentRange);
+  });
+
+  document.getElementById('chart_modal_overlay').classList.add('open');
+  loadModalChart();
+}
+
+function closeAssetModal() {
+  document.getElementById('chart_modal_overlay').classList.remove('open');
+  if (cmChart) { cmChart.destroy(); cmChart = null; }
+  cmCurrentAsset = null;
+}
+
+function setModalRange(range) {
+  cmCurrentRange = range;
+  document.querySelectorAll('#cm_filters .cm-filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.range === range);
+  });
+  loadModalChart();
+}
+
+// Corta o array de pontos [{x,y}] para a janela de tempo do filtro
+// selecionado, evitando requisições adicionais para 1M/6M/1A.
+function filterPointsByRange(points, range) {
+  if (!points.length) return points;
+  const now = points[points.length - 1].x;
+  const DAY = 24 * 60 * 60 * 1000;
+  let windowMs;
+  switch (range) {
+    case '1D': windowMs = 1 * DAY; break;
+    case '7D': windowMs = 7 * DAY; break;
+    case '1M': windowMs = 31 * DAY; break;
+    case '6M': windowMs = 186 * DAY; break;
+    case '1A': windowMs = 366 * DAY; break;
+    case '5A': windowMs = 5 * 366 * DAY; break;
+    default: windowMs = 7 * DAY;
+  }
+  const cutoff = now - windowMs;
+  const filtered = points.filter(p => p.x >= cutoff);
+  return filtered.length > 1 ? filtered : points;
+}
+// ----- CACHE GLOBAL DO HISTÓRICO DO MODAL -----
+// Busca UMA única vez (5 anos, diário) por símbolo e reutiliza para todos
+// os filtros de período (1D/7D/1M/6M/1A/5A), filtrando em memória via
+// filterPointsByRange(). Zera apenas quando o botão "Atualizar Dados" é clicado.
+window.marketCache = window.marketCache || {};
+
+async function fetchHistoricoMaximo(symbolRaw, badge) {
+  const yahooSymbol = (badge === 'ÍNDICE' || symbolRaw === '^BVSP') ? symbolRaw : (symbolRaw + '.SA');
+  try {
+    const { price, changePct, points } = await fetchYahooHistorical(yahooSymbol, '5y', '1d');
+    if (!points.length) throw new Error('Histórico vazio via Yahoo Finance');
+    return { points, latestPrice: price, changePct };
+  } catch (yahooErr) {
+    console.error('Yahoo Finance falhou (cache 5y) para ' + symbolRaw, yahooErr);
+    const tickerEncoded = symbolRaw === '^BVSP' ? '%5EBVSP' : encodeURIComponent(symbolRaw);
+    const url = `https://brapi.dev/api/quote/${tickerEncoded}?range=5y&interval=1d&token=${BRAPI_TOKEN_MODAL}`;
+    const json = await fetchWithFallback(url);
+    const r = json.results && json.results[0];
+    if (!r) throw new Error('Sem resultados de histórico (Brapi 5y)');
+    const hist = r.historicalDataPrice || [];
+    const points = hist.filter(h => h && h.close != null && h.date)
+      .map(h => ({ x: h.date * 1000, y: h.close })).sort((a, b) => a.x - b.x);
+    if (!points.length) throw new Error('Histórico vazio (Brapi 5y)');
+    const latestPrice = r.regularMarketPrice != null ? r.regularMarketPrice : points[points.length - 1].y;
+    let changePct = r.regularMarketChangePercent;
+    if (changePct == null && points.length > 1) changePct = ((points[points.length - 1].y / points[0].y) - 1) * 100;
+    return { points, latestPrice, changePct };
+  }
+}
+
+async function fetchAwesomeHistoricoMaximo(pair) {
+  const url = `https://economia.awesomeapi.com.br/json/daily/${pair}/1825?_=${Date.now()}`;
+  const res = await fetchWithTimeout(url);
+  if (!res.ok) throw new Error('Falha HTTP: ' + res.status);
+  const json = await res.json();
+  if (!Array.isArray(json) || json.length === 0) throw new Error('Resposta vazia da AwesomeAPI (5y)');
+  const registros = json.map(item => ({ ts: parseInt(item.timestamp, 10) * 1000, bid: parseFloat(item.bid) }))
+    .filter(item => Number.isFinite(item.ts) && Number.isFinite(item.bid) && item.bid > 0)
+    .sort((a, b) => a.ts - b.ts);
+  if (!registros.length) throw new Error('Nenhum registro válido (AwesomeAPI 5y)');
+  const points = registros.map(r => ({ x: r.ts, y: r.bid }));
+  const latestPrice = points[points.length - 1].y;
+  const changePct = points.length > 1 ? ((points[points.length - 1].y / points[0].y) - 1) * 100 : null;
+  return { points, latestPrice, changePct };
+}
+
+async function getHistoricoDoCache(symbol, badge) {
+  if (window.marketCache[symbol] && window.marketCache[symbol].points && window.marketCache[symbol].points.length) {
+    return window.marketCache[symbol];
+  }
+  let result;
+  if (symbol === '^BVSP' || badge === 'B3' || badge === 'ÍNDICE') {
+    result = await fetchHistoricoMaximo(symbol, badge);
+  } else if (AWESOME_PAIR_BY_SYMBOL[symbol]) {
+    result = await fetchAwesomeHistoricoMaximo(AWESOME_PAIR_BY_SYMBOL[symbol]);
+  } else {
+    throw new Error('Tipo de ativo não suportado para histórico');
+  }
+  window.marketCache[symbol] = result;
+  return result;
+}
+async function loadModalChart() {
+  const wrap = document.querySelector('.chart-modal-canvas-wrap');
+  const canvas = document.getElementById('cm_canvas');
+  const unavailableEl = document.getElementById('cm_unavailable');
+  unavailableEl.style.display = 'none';
+  canvas.style.visibility = 'visible';
+
+  if (!cmCurrentAsset) return;
+  const { symbol, badge } = cmCurrentAsset;
+
+  try {
+    let points = [];
+    let latestPrice = null;
+    let changePct = null;
+
+   ({ points, latestPrice, changePct } = await getHistoricoDoCache(symbol, badge));
+
+    points = filterPointsByRange(points, cmCurrentRange);
+    if (!points.length) throw new Error('Sem pontos de histórico após filtro');
+
+    // CORREÇÃO (Percentual Dinâmico no Modal): antes, o `changePct` exibido
+    // vinha fixo da API de origem (ex: regularMarketChangePercent da Brapi,
+    // que é sempre a variação DIÁRIA) e não mudava ao trocar de filtro
+    // (1D/7D/1M/6M/1A) — o texto no topo do modal ficava "preso" na
+    // variação do dia mesmo olhando para um gráfico de 1 ano.
+    // Agora recalculamos a variação REAL do período selecionado, usando o
+    // primeiro e o último ponto do array JÁ FILTRADO pela janela de tempo
+    // escolhida — então a % no topo sempre reflete o range visível no
+    // gráfico. Só mantemos o changePct original vindo da API como
+    // fallback, para o caso raro de sobrar um único ponto após o filtro
+    // (não dá pra calcular variação com 1 ponto só).
+    let changePctDoPeriodo = changePct;
+    if (points.length > 1) {
+      const primeiro = points[0].y;
+      const ultimo = points[points.length - 1].y;
+      if (primeiro) {
+        changePctDoPeriodo = ((ultimo / primeiro) - 1) * 100;
+      }
+    }
+
+    renderModalChart(points, changePctDoPeriodo);
+    updateModalHeader(latestPrice, changePctDoPeriodo);
+  } catch (e) {
+    console.error('Falha ao carregar histórico do modal para ' + symbol, e);
+    if (cmChart) { cmChart.destroy(); cmChart = null; }
+    canvas.style.visibility = 'hidden';
+    unavailableEl.style.display = 'flex';
+  }
+}
+
+function updateModalHeader(price, changePct) {
+  const priceEl = document.getElementById('cm_price');
+  const changeEl = document.getElementById('cm_change');
+  if (price != null) {
+    priceEl.innerText = price.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  if (changePct != null) {
+    const isUp = changePct > 0;
+    const isDown = changePct < 0;
+    changeEl.style.color = isUp ? 'var(--green)' : (isDown ? 'var(--danger)' : 'var(--muted)');
+    changeEl.innerText = (isUp ? '▲ ' : (isDown ? '▼ ' : '■ ')) + Math.abs(changePct).toFixed(2) + '%';
+  }
+}
+
+const FAVORITES_KEY = 'investhub_favorites';
+const HIDDEN_ASSETS_KEY = 'investhub_hidden_assets';
+
+function getFavorites() {
+  try { return JSON.parse(localStorage.getItem(FAVORITES_KEY)) || []; } catch(e) { return []; }
+}
+function saveFavorites(arr) { localStorage.setItem(FAVORITES_KEY, JSON.stringify(arr)); }
+
+function getHiddenAssets() {
+  try { return JSON.parse(localStorage.getItem(HIDDEN_ASSETS_KEY)) || []; } catch(e) { return []; }
+}
+function saveHiddenAssets(arr) { localStorage.setItem(HIDDEN_ASSETS_KEY, JSON.stringify(arr)); }
+
+// gridId identifica em qual grade reordenar depois de favoritar/excluir
+// (a mesma função de card é reaproveitada em #market_grid e
+// #fixedincome_grid — sem o parâmetro, o reorder só funcionava na
+// primeira e ficava mudo nos cards de Selic/CDI/IPCA/IGP-M).
+function toggleFavorite(symbol, btnEl, gridId) {
+  let favs = getFavorites();
+  if (favs.includes(symbol)) {
+    favs = favs.filter(s => s !== symbol);
+  } else {
+    favs.unshift(symbol); // mais recente favoritado vai pro topo
+  }
+  saveFavorites(favs);
+  if (btnEl) btnEl.classList.toggle('active');
+  reorderGridByFavorites(gridId);
+}
+
+// DEPOIS: mesma lógica de esconder, mas SEM deixar lixo de estado.
+// Quando o ativo excluído for um customTicker (cripto/câmbio/índice/ação
+// adicionado pelo usuário), removemos ele também da lista de customTickers
+// — assim, se o usuário digitar ETH de novo, cai como ativo "novo" e não
+// há mais nenhum rastro do card antigo (nem em hidden, nem em custom).
+function deleteAsset(symbol, cardEl) {
+  const hidden = getHiddenAssets();
+  if (!hidden.includes(symbol)) {
+    hidden.push(symbol);
+    saveHiddenAssets(hidden);
+  }
+
+  // Remove também da lista de tickers customizados, se for o caso
+  // (evita ambiguidade: "hidden" some, "custom" também some, então
+  // readicionar sempre parte de um estado 100% limpo).
+  const custom = getCustomTickers();
+  const filteredCustom = custom.filter(t => t.label !== symbol && t.id !== symbol);
+  if (filteredCustom.length !== custom.length) {
+    saveCustomTickers(filteredCustom);
+  }
+
+  if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl);
+}
+
+// Reordena os cards já renderizados no DOM (sem novo fetch), colocando
+// favoritos no topo, na ordem em que foram clicados.
+function reorderGridByFavorites(gridId) {
+  const grid = document.getElementById(gridId || 'market_grid');
+  if (!grid) return;
+  const favs = getFavorites();
+  const cards = Array.from(grid.querySelectorAll('.asset-card[data-symbol]'));
+  cards.sort((a, b) => {
+    const ia = favs.indexOf(a.dataset.symbol);
+    const ib = favs.indexOf(b.dataset.symbol);
+    const fa = ia === -1 ? Infinity : ia;
+    const fb = ib === -1 ? Infinity : ib;
+    return fa - fb;
+  });
+  cards.forEach(c => grid.appendChild(c));
+}
+
+// Renderiza o gráfico no estilo Google Finance: linha fina colorida
+// conforme a variação (verde/vermelho), preenchimento translúcido em
+// gradiente, sem bolinhas nos pontos e grade discreta/oculta.
+function renderModalChart(points, changePct) {
+  const canvas = document.getElementById('cm_canvas');
+  if (!canvas || typeof Chart === 'undefined') return;
+  if (cmChart) { cmChart.destroy(); cmChart = null; }
+
+  const isDown = (changePct || 0) < 0;
+  const lineColor = isDown ? '#ff6b6b' : '#00e676';
+
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+  if (isDown) {
+    gradient.addColorStop(0, 'rgba(255,107,107,0.22)');
+    gradient.addColorStop(1, 'rgba(255,107,107,0.0)');
+  } else {
+    gradient.addColorStop(0, 'rgba(0,230,118,0.22)');
+    gradient.addColorStop(1, 'rgba(0,230,118,0.0)');
+  }
+
+  cmChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      datasets: [{
+        data: points,
+        borderColor: lineColor,
+        borderWidth: 1.75,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointHoverBackgroundColor: lineColor,
+        pointHitRadius: 12,
+        backgroundColor: gradient,
+        fill: true,
+        tension: 0.25
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(17,23,34,0.95)',
+          borderColor: 'rgba(255,255,255,0.08)',
+          borderWidth: 1,
+          titleColor: '#e6edf3',
+          bodyColor: '#e6edf3',
+          padding: 10,
+          displayColors: false,
+          callbacks: {
+            label: (item) => item.parsed.y.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          }
+        }
+      },
+      scales: {
+        x: {
+          type: 'time',
+          display: true,
+          grid: { display: false },
+          ticks: { color: '#8b949e', font: { size: 9 }, maxTicksLimit: 6 }
+        },
+        y: {
+          display: true,
+          position: 'right',
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          ticks: { color: '#8b949e', font: { size: 9 } }
+        }
+      }
+    }
+  });
+}
 </script>
 </body>
 </html>
