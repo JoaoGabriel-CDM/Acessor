@@ -229,7 +229,60 @@
   @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 
 /* DEPOIS */
-.market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;justify-content:stretch;}  .asset-card{
+.market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;justify-content:stretch;}
+
+/* ----- SLIDER CUSTOMIZADO (% de reinvestimento) -----
+   CORREÇÃO: o <input type="range"> nativo, sem estilização, tem uma
+   "bolinha" (thumb) maior que a trilha e alinhada pelo CENTRO — nas
+   extremidades (0% e 100%) isso faz o thumb vazar pra fora da caixa de um
+   lado e sobrar espaço vazio do outro, dando a aparência tosca relatada.
+   Removendo o estilo nativo e desenhando a trilha + thumb do zero, o
+   thumb (16px) sempre fica contido dentro da largura do elemento em
+   qualquer valor, de ponta a ponta. */
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  outline: none;
+  margin: 0;
+  cursor: pointer;
+}
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 3px solid #0d1117;
+  box-shadow: 0 0 0 1px rgba(0,230,118,0.45);
+  cursor: pointer;
+  margin-top: 0;
+}
+.range-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 3px solid #0d1117;
+  box-shadow: 0 0 0 1px rgba(0,230,118,0.45);
+  cursor: pointer;
+}
+.range-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+.range-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.asset-card{
     background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;
     padding:16px 16px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     box-shadow:0 8px 24px rgba(0,0,0,0.22);
@@ -731,7 +784,7 @@
           <div class="field" style="margin-bottom:16px;">
             <label>% dos Dividendos a Reinvestir (o restante vira Renda Passiva sacada)</label>
             <div style="display:flex;align-items:center;gap:12px;">
-              <input type="range" id="sim_reinvest_slider" min="0" max="100" value="50" oninput="syncReinvestFromSlider()" style="flex:1;accent-color:var(--green);">
+              <input type="range" id="sim_reinvest_slider" class="range-slider" min="0" max="100" step="0.5" value="50" oninput="syncReinvestFromSlider()">
               <input type="text" inputmode="decimal" id="sim_reinvest_num" value="50" oninput="syncReinvestFromNumber()" style="width:76px;text-align:center;background:rgba(255,255,255,0.03);border:1px solid var(--glass-border);color:var(--text);padding:9px 8px;border-radius:10px;font-family:var(--mono);font-size:14px;">
               <span style="color:var(--muted);font-size:13px;">%</span>
             </div>
@@ -1327,15 +1380,32 @@ async function fetchWithFallback(targetUrl, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS
 /* ----- LOGICA SIMULADOR DINAMICO ----- */
 let simChart = null;
 
+function updateReinvestSliderFill() {
+  const slider = document.getElementById('sim_reinvest_slider');
+  if (!slider) return;
+  const min = parseFloat(slider.min) || 0;
+  const max = parseFloat(slider.max) || 100;
+  const val = parseFloat(slider.value) || 0;
+  const pct = ((val - min) / (max - min)) * 100;
+  // Pinta a trilha à esquerda do thumb em verde e o restante em cinza —
+  // ::-moz-range-progress já faz isso nativamente no Firefox, mas o
+  // Chrome/Edge (baseados em WebKit/Blink) não têm equivalente, então
+  // desenhamos manualmente via gradiente de fundo a cada mudança.
+  slider.style.background = `linear-gradient(to right, var(--green) 0%, var(--green) ${pct}%, rgba(255,255,255,0.08) ${pct}%, rgba(255,255,255,0.08) 100%)`;
+}
 function syncReinvestFromSlider() {
   document.getElementById('sim_reinvest_num').value = document.getElementById('sim_reinvest_slider').value;
+  updateReinvestSliderFill();
 }
 function syncReinvestFromNumber() {
   let v = parseFloat(document.getElementById('sim_reinvest_num').value);
   if(!isNaN(v) && v>=0 && v<=100) {
     document.getElementById('sim_reinvest_slider').value = v;
+    updateReinvestSliderFill();
   }
 }
+// Pinta o preenchimento inicial (valor padrão 50%) assim que a página carrega.
+updateReinvestSliderFill();
 
 /* ----- CAMPO DE BUSCA/LUPA DO SIMULADOR AUTOMÁTICO -----
    Substitui o antigo <select> por um input de texto com dropdown
@@ -1545,8 +1615,25 @@ function getCustomTickers() {
       }
       return item;
     });
-    if (changed) saveCustomTickers(result);
-    return result;
+
+    // Migração 3 (DEDUPLICAÇÃO): se o mesmo ativo foi adicionado mais de uma
+    // vez sob nomes diferentes (ex: "ETH" e depois "Ethereum"), as migrações
+    // 1/2 acima podem fazer os dois convergirem para o MESMO { type, id } —
+    // gerando 2 entradas idênticas no array. Isso inflava a contagem de
+    // "totalAssets" além do número real de cards possíveis de renderizar,
+    // deixando 1 skeleton eternamente sem par (o card fantasma "Falha ao
+    // carregar"). Aqui mantemos só a primeira ocorrência de cada
+    // combinação type+id.
+    const seen = new Set();
+    const deduped = result.filter(item => {
+      const key = item.type + ':' + item.id;
+      if (seen.has(key)) { changed = true; return false; }
+      seen.add(key);
+      return true;
+    });
+
+    if (changed) saveCustomTickers(deduped);
+    return deduped;
   } catch (e) {
     return [];
   }
@@ -1616,7 +1703,7 @@ let modoSimulador = 'manual';
 setModoSimulador('manual');
 
 function setModoSimulador(modo) {
-  let modoSimulador = modo;
+  modoSimulador = modo;
   const btnAuto = document.getElementById('btn_modo_auto');
   const btnManual = document.getElementById('btn_modo_manual');
   const fieldTicker = document.getElementById('field_sim_ticker');
@@ -1852,7 +1939,7 @@ async function fetchAssetDataForSimulator() {
     }
 
     // ---- Ações via Brapi (funciona no plano gratuito) ----
-    const BRAPI_TOKEN = 'mwu6gDyNoxyUhqmHoE5F6w';
+    const BRAPI_TOKEN = 'r7gH26BLfaR5iukfKmzH2K';
     const url = `https://brapi.dev/api/quote/${ticker}?range=1y&interval=1mo&fundamental=true&token=${BRAPI_TOKEN}`;
     const json = await fetchWithFallback(url);
     const data = json.results && json.results[0];
@@ -2168,7 +2255,7 @@ async function loadMarketData() {
 
   // ATENÇÃO: token exposto no front-end é visível a qualquer visitante do site
   // (GitHub Pages é público). Isso é uma limitação inerente a soluções 100% client-side.
-  const BRAPI_TOKEN = 'mwu6gDyNoxyUhqmHoE5F6w';
+  const BRAPI_TOKEN = 'r7gH26BLfaR5iukfKmzH2K';
 
   // ----------------------------------------------------------------------
   // CORREÇÃO CRÍTICA (causa raiz do travamento de ~50s):
@@ -2327,32 +2414,38 @@ async function loadMarketData() {
 
   // ---- Fonte 1: Ações — corrida Brapi x Yahoo Finance, em paralelo ----
   const quotesPromise = (async () => {
-    // Via Brapi: busca todos os tickers de uma vez só, na rota de múltiplos
-    // ativos separados por vírgula (/api/quote/PETR4,VALE3,...) — economiza
-    // requisições e evita estourar o limite de taxa do plano gratuito.
+    // CORREÇÃO: o plano gratuito da Brapi rejeita com 400 Bad Request a
+    // rota de MÚLTIPLOS tickers separados por vírgula
+    // (/api/quote/PETR4,VALE3,...) — isso é um recurso exclusivo de planos
+    // pagos. O `^BVSP` sozinho sempre funcionou (200 OK) porque é UM único
+    // ticker por chamada, que é o que o plano free realmente permite.
+    // Agora cada ticker dispara sua PRÓPRIA requisição à Brapi, todas em
+    // paralelo entre si (e em paralelo com o Yahoo abaixo) — mesmo
+    // princípio de "corrida de APIs" já usado no resto do arquivo.
     const brapiStocks = (async () => {
-      try {
-        const tickers = quoteAssets.map(a => a.id).join(',');
-        const url = `https://brapi.dev/api/quote/${encodeURIComponent(tickers)}?token=${BRAPI_TOKEN}`;
+      const settled = await Promise.allSettled(quoteAssets.map(async (asset) => {
+        const url = `https://brapi.dev/api/quote/${asset.id}?token=${BRAPI_TOKEN}`;
         const json = await fetchWithFallback(url, RACE_TIMEOUT_MS);
-        const results = [];
-        (json.results || []).forEach(r => {
-          if (!r || !r.symbol) return;
-          const asset = quoteAssets.find(a => a.id === r.symbol);
-          if (!asset) return;
-          results.push({
-            symbol: r.symbol,
-            name: r.longName || r.shortName || asset.label,
-            price: r.regularMarketPrice,
-            changePct: r.regularMarketChangePercent,
-            badge: asset.badge,
-            unavailable: false
-          });
-        });
-        if (results.length) renderizarCardsAtivos(results);
-      } catch (e) {
-        console.error('Falha isolada no bloco Brapi (corrida Brapi x Yahoo, ações)', e);
-      }
+        const r = json.results && json.results[0];
+        if (!r || !r.symbol) throw new Error('Sem resultado para ' + asset.id);
+        return {
+          symbol: r.symbol,
+          name: r.longName || r.shortName || asset.label,
+          price: r.regularMarketPrice,
+          changePct: r.regularMarketChangePercent,
+          badge: asset.badge,
+          unavailable: false
+        };
+      }));
+      const filled = [];
+      settled.forEach((res, i) => {
+        if (res.status === 'fulfilled') {
+          filled.push(res.value);
+        } else {
+          console.error('Falha ao buscar ' + quoteAssets[i].id + ' via Brapi (corrida)', res.reason);
+        }
+      });
+      if (filled.length) renderizarCardsAtivos(filled);
     })();
 
     // Via Yahoo Finance (sufixo .SA para ações brasileiras), um ticker por
@@ -2477,15 +2570,25 @@ async function loadMarketData() {
   // fonte já foram renderizados assim que ficaram prontos, acima.
   await Promise.allSettled([quotesPromise, ibovPromise, currencyPromise]);
   // CORREÇÃO: se por qualquer motivo (exceção não prevista, ativo corrompido
-// no localStorage etc.) algum skeleton não foi consumido até aqui, ele é
-// convertido em card de erro em vez de ficar "Carregando..." pra sempre.
-if (grid) {
-  grid.querySelectorAll('.asset-card.skeleton').forEach(sk => {
-    sk.classList.remove('skeleton');
-    sk.classList.add('err');
-    sk.innerHTML = `<div class="asset-change flat" style="opacity:0.7">Falha ao carregar este ativo. Tente excluí-lo e adicionar novamente.</div>`;
-  });
-}
+  // no localStorage etc.) algum skeleton não foi consumido até aqui, ele é
+  // convertido em card de erro em vez de ficar "Carregando..." pra sempre.
+  // Como esse card genérico não tem um símbolo associado (o dado nunca
+  // chegou a se identificar), ele não pode usar deleteAsset() normalmente
+  // — por isso ganha um botão próprio que só remove o card da tela (não
+  // mexe no localStorage) e um botão de "tentar de novo".
+  if (grid) {
+    grid.querySelectorAll('.asset-card.skeleton').forEach(sk => {
+      sk.classList.remove('skeleton');
+      sk.classList.add('err');
+      sk.innerHTML = `
+        <div class="card-actions">
+          <button class="card-action-btn trash" title="Remover da tela" onclick="event.stopPropagation(); this.closest('.asset-card').remove();">🗑</button>
+        </div>
+        <div class="asset-change flat" style="opacity:0.7">Falha ao carregar este ativo.</div>
+        <button class="btn secondary" style="margin-top:8px;font-size:12px;padding:6px 10px;" onclick="event.stopPropagation(); loadMarketData();">🔄 Tentar novamente</button>
+      `;
+    });
+  }
 
   if(btn) btn.classList.remove('spinning');
 
@@ -2680,7 +2783,7 @@ function renderNewsFeed(items, isDemo){
 let cmChart = null;
 let cmCurrentAsset = null; // { symbol, name, badge }
 let cmCurrentRange = '1D';
-const BRAPI_TOKEN_MODAL = 'mwu6gDyNoxyUhqmHoE5F6w';
+const BRAPI_TOKEN_MODAL = 'r7gH26BLfaR5iukfKmzH2K';
 
 // Mapa symbol-do-card -> par da AwesomeAPI, usado pelo modal de histórico.
 // Começa só com os 3 fixos (Dólar/Euro/Bitcoin) e é ENRIQUECIDO
